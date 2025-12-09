@@ -1,31 +1,27 @@
-#pragma once
+﻿#pragma once
 #include <Windows.h>
 #include <iostream>
 
 // Math
 #include <vector.h>
 #include <rotation.h>
+#include <Quaternion.h>
+
+
+// Cache
+#include "../../Cheat/Core/Cached/cache.h"
+
+// driver
+#include "../../Cheat/Core/Driver/driver.h"
 
 
 
-struct Steam
-{
-    static const uintptr_t GWorld = 0x8D2D890;
-    static const uintptr_t GNames = 0x8C51A78;
-    static const uintptr_t GObjects = 0x8C55C00 - 0x8;
-    static const uintptr_t ComponentToWorld = 0x140;
-    static const uintptr_t BoneArray = 0x5C8;
-};
+static const uintptr_t GWorld = 0x8D2D890;
+static const uintptr_t GNames = 0x8C51A78;
+static const uintptr_t GObjects = 0x8C55C00 - 0x8;
+static const uintptr_t ComponentToWorld = 0x140;
+static const uintptr_t BoneArray = 0x5C8;
 
-
-struct Xbox
-{
-    static const uintptr_t GWorld = 0x8D2D890;
-    static const uintptr_t GNames = 0x8C51A78;
-    static const uintptr_t GObjects = 0x8C55C00 - 0x8;
-    static const uintptr_t ComponentToWorld = 0x140;
-    static const uintptr_t BoneArray = 0x5C8;
-};
 
 struct UWorld
 {
@@ -364,3 +360,115 @@ protected:
 	uint32_t m_nCount;
 	uint32_t m_nMax;
 };
+
+
+
+#define MAX_STRING_LENGTH 64
+struct FString : private TArray<wchar_t>
+{
+    std::wstring ToWString() const
+    {
+        if (!IsValid() || m_nCount <= 0)
+            return L"";
+
+        wchar_t* buffer = new wchar_t[m_nCount + 1];
+        memset(buffer, 0, (m_nCount + 1) * sizeof(wchar_t));
+
+    //    driver::read_physical_memory((PVOID)m_Data, buffer, m_nCount * sizeof(wchar_t));
+
+        std::wstring result(buffer);
+        delete[] buffer;
+        return result;
+    }
+
+    std::string ToString() const
+    {
+        std::wstring ws = ToWString();
+
+        int size_needed = WideCharToMultiByte(CP_UTF8, 0, ws.c_str(), (int)ws.size(), NULL, 0, NULL, NULL);
+        std::string str(size_needed, 0);
+        WideCharToMultiByte(CP_UTF8, 0, ws.c_str(), (int)ws.size(), &str[0], size_needed, NULL, NULL);
+
+        return str;
+    }
+};
+
+
+
+struct FMinimalViewInfo
+{
+    Vector3 Location; // 0x0(0x0)
+    Vector3 Rotation; // 0xC(0xC)
+
+    char pad_4[0x10];
+    float FOV; // 0x18(0x18)
+
+    float DesiredFOV; // 0x1c(0x04)
+    float OrthoWidth; // 0x20(0x04)
+    float OrthoNearClipPlane; // 0x24(0x04)
+    float OrthoFarClipPlane; // 0x28(0x04)
+    float AspectRatio; // 0x2c(0x04)
+};
+
+
+struct FCameraCacheEntry
+{
+    float Timestamp; // 0x00(0x04)
+    char pad_4[0x10 - 0x04]; // 0x04(0x0c)
+    FMinimalViewInfo POV; // 0x10(0x10)
+};
+
+namespace SDK
+{
+
+    class UAthenaGameViewportClient
+    {
+    public:
+        uintptr_t GetGWorldLocation();
+        uintptr_t GetGNameLocation();
+        uintptr_t GetGObjectsLocation();
+    };
+
+    class UClass
+    {
+    public:
+        bool IsPointerValid(uintptr_t Address);
+        bool IsVector3Valid(Vector3 Vector);
+        bool IsFloatValid(float flt);
+    };
+
+
+    class FNameEntry
+    {
+    public:
+        FString GetNameByIndex(uint32_t index);
+    private:
+        int ChunkSize = 0x4000;
+        int Offset = 0xC;
+    };
+
+
+    class AController
+    {
+    public:
+        FRotator GetControlRotation();
+        Vector3 GetControlInputVector();
+        Vector3 SetControlInputVector(Vector3 New);
+    };
+
+    class APlayerCameraManager
+    {
+    public:
+        FCameraCacheEntry CameraCache();
+        float GetDefaultFov();
+        float SetFOV();
+    };
+
+    class USkeletalMeshComponent
+    {
+    public:
+        Vector3 GetSocketLocation(int32_t BoneIndex);
+
+    };
+
+}

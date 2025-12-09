@@ -2,6 +2,29 @@
 #include <math.h>
 #include <iostream>
 
+
+
+
+class Vector2
+{
+public:
+	Vector2()
+	{
+		memset(this, 0, sizeof(this));
+	}
+
+	Vector2(float x, float y)
+		: _x(x)
+		, _y(y)
+	{
+	}
+
+	float _x;
+	float _y;
+};
+
+
+
 class Vector3
 {
 public:
