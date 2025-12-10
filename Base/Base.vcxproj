@@ -132,6 +132,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="Cheat\Core\Driver\driver.cpp" />
     <ClCompile Include="Cheat\Overlay\overlay.cpp" />
     <ClCompile Include="External\ImGui\imgui.cpp" />
     <ClCompile Include="External\ImGui\imgui_demo.cpp" />
@@ -144,6 +145,9 @@
     <ClCompile Include="main.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="Cheat\Core\Cached\cache.h" />
+    <ClInclude Include="Cheat\Core\Driver\driver.h" />
+    <ClInclude Include="Cheat\Core\Driver\driverdefs.h" />
     <ClInclude Include="Cheat\Overlay\overlay.h" />
     <ClInclude Include="External\curl\Inc\curl.h" />
     <ClInclude Include="External\curl\Inc\curlver.h" />
@@ -166,6 +170,7 @@
     <ClInclude Include="External\ImGui\imstb_textedit.h" />
     <ClInclude Include="External\ImGui\imstb_truetype.h" />
     <ClInclude Include="External\json\json.hpp" />
+    <ClInclude Include="External\Math\Quaternion.h" />
     <ClInclude Include="External\Math\rotation.h" />
     <ClInclude Include="External\Math\vector.h" />
     <ClInclude Include="External\SDK\sdk.h" />

@@ -100,13 +100,3 @@ inline bool read_array(uint64_t address, T* array, size_t len) {
 	return true;
 }
 
-
-
-inline bool is_valid(const uint64_t adress)
-{
-	if (adress <= 0x400000 || adress == 0xCCCCCCCCCCCCCCCC || reinterpret_cast<void*>(adress) == nullptr || adress >
-		0x7FFFFFFFFFFFFFFF) {
-		return false;
-	}
-	return true;
-}

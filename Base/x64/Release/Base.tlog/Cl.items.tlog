@@ -1,0 +1,11 @@
+D:\SoTPaidClientBase\Base\Base\Cheat\Core\Driver\driver.cpp;D:\SoTPaidClientBase\Base\Base\x64\Release\driver.obj
+D:\SoTPaidClientBase\Base\Base\Cheat\Overlay\overlay.cpp;D:\SoTPaidClientBase\Base\Base\x64\Release\overlay.obj
+D:\SoTPaidClientBase\Base\Base\External\ImGui\imgui.cpp;D:\SoTPaidClientBase\Base\Base\x64\Release\imgui.obj
+D:\SoTPaidClientBase\Base\Base\External\ImGui\imgui_demo.cpp;D:\SoTPaidClientBase\Base\Base\x64\Release\imgui_demo.obj
+D:\SoTPaidClientBase\Base\Base\External\ImGui\imgui_draw.cpp;D:\SoTPaidClientBase\Base\Base\x64\Release\imgui_draw.obj
+D:\SoTPaidClientBase\Base\Base\External\ImGui\imgui_impl_dx9.cpp;D:\SoTPaidClientBase\Base\Base\x64\Release\imgui_impl_dx9.obj
+D:\SoTPaidClientBase\Base\Base\External\ImGui\imgui_impl_win32.cpp;D:\SoTPaidClientBase\Base\Base\x64\Release\imgui_impl_win32.obj
+D:\SoTPaidClientBase\Base\Base\External\ImGui\imgui_tables.cpp;D:\SoTPaidClientBase\Base\Base\x64\Release\imgui_tables.obj
+D:\SoTPaidClientBase\Base\Base\External\ImGui\imgui_widgets.cpp;D:\SoTPaidClientBase\Base\Base\x64\Release\imgui_widgets.obj
+D:\SoTPaidClientBase\Base\Base\External\SDK\sdk.cpp;D:\SoTPaidClientBase\Base\Base\x64\Release\sdk.obj
+D:\SoTPaidClientBase\Base\Base\main.cpp;D:\SoTPaidClientBase\Base\Base\x64\Release\main.obj
