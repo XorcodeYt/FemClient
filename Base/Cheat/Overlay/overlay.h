@@ -8,8 +8,8 @@
 #include <TlHelp32.h>
 #include <fstream>
 #include <dwmapi.h>
-
 #include "imgui.h"
+#include "menu.h"
 #include <imgui_impl_dx9.h>
 #include "imgui_impl_win32.h"
 
@@ -17,9 +17,6 @@
 #pragma comment(lib, "dxguid.lib")
 
 inline extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
-
-
-
 
 namespace OverlayWindow
 {

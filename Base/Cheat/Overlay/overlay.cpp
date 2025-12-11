@@ -136,6 +136,9 @@ void Overlay::GlobalRender()
 		ImGui_ImplDX9_NewFrame();
 		ImGui_ImplWin32_NewFrame();
 		ImGui::NewFrame();
+
+		// =================== Begin Overlay Drawing Here =================== //
+
 		ImGui::EndFrame();
 		DirectX9Interface::pDevice->SetRenderState(D3DRS_ZENABLE, false);
 		DirectX9Interface::pDevice->SetRenderState(D3DRS_ALPHABLENDENABLE, false);

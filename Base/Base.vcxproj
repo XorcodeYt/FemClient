@@ -134,6 +134,7 @@
   <ItemGroup>
     <ClCompile Include="Cheat\Core\Driver\driver.cpp" />
     <ClCompile Include="Cheat\Overlay\overlay.cpp" />
+    <ClCompile Include="Cheat\Visuals\menu.cpp" />
     <ClCompile Include="External\ImGui\imgui.cpp" />
     <ClCompile Include="External\ImGui\imgui_demo.cpp" />
     <ClCompile Include="External\ImGui\imgui_draw.cpp" />
@@ -149,6 +150,8 @@
     <ClInclude Include="Cheat\Core\Driver\driver.h" />
     <ClInclude Include="Cheat\Core\Driver\driverdefs.h" />
     <ClInclude Include="Cheat\Overlay\overlay.h" />
+    <ClInclude Include="Cheat\Visuals\bytes.h" />
+    <ClInclude Include="Cheat\Visuals\menu.h" />
     <ClInclude Include="External\curl\Inc\curl.h" />
     <ClInclude Include="External\curl\Inc\curlver.h" />
     <ClInclude Include="External\curl\Inc\easy.h" />
