@@ -8,8 +8,7 @@ bool Overlay::Init()
 		return false;
 	if (!OverlayWindow::Name)
 		return false;
-	if (!WindowFocus)
-		return false;
+
 
 
 	SetupWindow();
@@ -18,6 +17,7 @@ bool Overlay::Init()
 		return false;
 
 	SetTheme();
+	menu::InitMenu(DirectX9Interface::pDevice);
 
 
 	if (IsWindow(OverlaySettings::gameHWND)) {
@@ -27,6 +27,12 @@ bool Overlay::Init()
 	else {
 		return false;
 	}
+	
+
+	while (true)
+	{
+		GlobalRender();
+	}
 
 	return true;
 }
@@ -34,6 +40,7 @@ bool Overlay::Init()
 void Overlay::SetWindowFocus()
 {
 	HWND hwnd = NULL;
+	bool WindowFocus = false;
 
 	while (hwnd == NULL)
 	{
@@ -137,7 +144,8 @@ void Overlay::GlobalRender()
 		ImGui_ImplWin32_NewFrame();
 		ImGui::NewFrame();
 
-		// =================== Begin Overlay Drawing Here =================== //
+
+		menu::RenderMenu();
 
 		ImGui::EndFrame();
 		DirectX9Interface::pDevice->SetRenderState(D3DRS_ZENABLE, false);
@@ -340,7 +348,9 @@ void Overlay::SetTheme()
 	style.Colors[ImGuiCol_Separator] = ImVec4(0.30f, 0.33f, 0.38f, 0.50f);
 
 
-	io.Fonts->AddFontFromFileTTF("C:\\Windows\\Fonts\\arial.ttf", 16.5f);
+//	io.Fonts->AddFontFromFileTTF("C:\\Windows\\Fonts\\arial.ttf", 16.5f);
+
+
 
 	io.Fonts->Build();
 

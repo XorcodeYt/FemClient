@@ -129,12 +129,14 @@
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
+      <UACExecutionLevel>HighestAvailable</UACExecutionLevel>
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="Cheat\Core\Driver\driver.cpp" />
+    <ClCompile Include="Cheat\Core\Threads\game.cpp" />
+    <ClCompile Include="Cheat\Menu\menu.cpp" />
     <ClCompile Include="Cheat\Overlay\overlay.cpp" />
-    <ClCompile Include="Cheat\Visuals\menu.cpp" />
     <ClCompile Include="External\ImGui\imgui.cpp" />
     <ClCompile Include="External\ImGui\imgui_demo.cpp" />
     <ClCompile Include="External\ImGui\imgui_draw.cpp" />
@@ -142,6 +144,8 @@
     <ClCompile Include="External\ImGui\imgui_impl_win32.cpp" />
     <ClCompile Include="External\ImGui\imgui_tables.cpp" />
     <ClCompile Include="External\ImGui\imgui_widgets.cpp" />
+    <ClCompile Include="External\Log\ts.cpp" />
+    <ClCompile Include="External\Math\ue4.cpp" />
     <ClCompile Include="External\SDK\sdk.cpp" />
     <ClCompile Include="main.cpp" />
   </ItemGroup>
@@ -149,9 +153,10 @@
     <ClInclude Include="Cheat\Core\Cached\cache.h" />
     <ClInclude Include="Cheat\Core\Driver\driver.h" />
     <ClInclude Include="Cheat\Core\Driver\driverdefs.h" />
+    <ClInclude Include="Cheat\Core\Threads\game.h" />
+    <ClInclude Include="Cheat\Menu\bytes.h" />
+    <ClInclude Include="Cheat\Menu\menu.h" />
     <ClInclude Include="Cheat\Overlay\overlay.h" />
-    <ClInclude Include="Cheat\Visuals\bytes.h" />
-    <ClInclude Include="Cheat\Visuals\menu.h" />
     <ClInclude Include="External\curl\Inc\curl.h" />
     <ClInclude Include="External\curl\Inc\curlver.h" />
     <ClInclude Include="External\curl\Inc\easy.h" />
@@ -173,9 +178,13 @@
     <ClInclude Include="External\ImGui\imstb_textedit.h" />
     <ClInclude Include="External\ImGui\imstb_truetype.h" />
     <ClInclude Include="External\json\json.hpp" />
+    <ClInclude Include="External\Log\ts.h" />
+    <ClInclude Include="External\Math\fmath.h" />
     <ClInclude Include="External\Math\Quaternion.h" />
     <ClInclude Include="External\Math\rotation.h" />
     <ClInclude Include="External\Math\vector.h" />
+    <ClInclude Include="External\Math\Vector2.h" />
+    <ClInclude Include="External\SDK\color.h" />
     <ClInclude Include="External\SDK\sdk.h" />
     <ClInclude Include="External\UI\icons.h" />
     <ClInclude Include="External\UI\imgui_notify.h" />

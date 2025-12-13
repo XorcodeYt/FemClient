@@ -1,25 +1,41 @@
 #pragma once
-#include "sdk.h"
+#include <cstdint> // uintptr_t
 
-typedef struct _Cache
+
+namespace SDK {
+	class UWorld;
+	class FNameEntry;
+	class UGameInstance;
+	class ULevel;
+	class UPlayer;
+	class APlayerController;
+	class APawn;
+	class USceneComponent;
+	class APlayerState;
+	class APlayerCameraManager;
+	class AGameState;  // <-- add this
+}
+struct FCameraCacheEntry;
+
+namespace Cache
 {
-	uintptr_t GWorld;
-	uintptr_t GNames;
-	uintptr_t GObjects;
+	inline SDK::UWorld* GWorld;
+	inline SDK::FNameEntry* GNames;
+	inline uintptr_t GObjects;
 
 
-	uintptr_t OwningGameInstance;
-	uintptr_t Levels;
+	inline SDK::UGameInstance* OwningGameInstance;
+	inline SDK::AGameState* GameState;
+	inline SDK::ULevel* Levels;
 
 
-	uintptr_t LocalPlayers;
-	uintptr_t PlayerController;
-	uintptr_t AcknoledgedPawn;
-	uintptr_t RootComponent;
-	uintptr_t PlayerState;
+	inline SDK::UPlayer* LocalPlayers;
+	inline SDK::APlayerController* PlayerController;
+	inline SDK::APawn* AcknoledgedPawn;
+	inline SDK::USceneComponent* RootComponent;
+	inline SDK::APlayerState* PlayerState;
 
-	uintptr_t CameraManager;
-	FCameraCacheEntry CameraCache;
-}_Cache;
+	inline SDK::APlayerCameraManager* CameraManager;
+	inline FCameraCacheEntry* CameraCache;
+};
 
-inline _Cache* Cache;

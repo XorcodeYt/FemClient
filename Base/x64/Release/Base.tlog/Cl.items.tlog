@@ -1,4 +1,6 @@
 D:\SoTPaidClientBase\Base\Base\Cheat\Core\Driver\driver.cpp;D:\SoTPaidClientBase\Base\Base\x64\Release\driver.obj
+D:\SoTPaidClientBase\Base\Base\Cheat\Core\Threads\game.cpp;D:\SoTPaidClientBase\Base\Base\x64\Release\game.obj
+D:\SoTPaidClientBase\Base\Base\Cheat\Menu\menu.cpp;D:\SoTPaidClientBase\Base\Base\x64\Release\menu.obj
 D:\SoTPaidClientBase\Base\Base\Cheat\Overlay\overlay.cpp;D:\SoTPaidClientBase\Base\Base\x64\Release\overlay.obj
 D:\SoTPaidClientBase\Base\Base\External\ImGui\imgui.cpp;D:\SoTPaidClientBase\Base\Base\x64\Release\imgui.obj
 D:\SoTPaidClientBase\Base\Base\External\ImGui\imgui_demo.cpp;D:\SoTPaidClientBase\Base\Base\x64\Release\imgui_demo.obj
@@ -7,5 +9,7 @@ D:\SoTPaidClientBase\Base\Base\External\ImGui\imgui_impl_dx9.cpp;D:\SoTPaidClien
 D:\SoTPaidClientBase\Base\Base\External\ImGui\imgui_impl_win32.cpp;D:\SoTPaidClientBase\Base\Base\x64\Release\imgui_impl_win32.obj
 D:\SoTPaidClientBase\Base\Base\External\ImGui\imgui_tables.cpp;D:\SoTPaidClientBase\Base\Base\x64\Release\imgui_tables.obj
 D:\SoTPaidClientBase\Base\Base\External\ImGui\imgui_widgets.cpp;D:\SoTPaidClientBase\Base\Base\x64\Release\imgui_widgets.obj
+D:\SoTPaidClientBase\Base\Base\External\Log\ts.cpp;D:\SoTPaidClientBase\Base\Base\x64\Release\ts.obj
+D:\SoTPaidClientBase\Base\Base\External\Math\ue4.cpp;D:\SoTPaidClientBase\Base\Base\x64\Release\ue4.obj
 D:\SoTPaidClientBase\Base\Base\External\SDK\sdk.cpp;D:\SoTPaidClientBase\Base\Base\x64\Release\sdk.obj
 D:\SoTPaidClientBase\Base\Base\main.cpp;D:\SoTPaidClientBase\Base\Base\x64\Release\main.obj

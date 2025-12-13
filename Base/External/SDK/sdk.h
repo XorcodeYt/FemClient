@@ -6,16 +6,33 @@
 #include <vector.h>
 #include <rotation.h>
 #include <Quaternion.h>
+#include <fmath.h>
+#include <vector2.h>
+#include <color.h>
 
 // driver
 #include "../../Cheat/Core/Driver/driver.h"
+#include "../Log/ts.h"
+
+#include "../../Cheat/Core/Cached/cache.h"
+
+
+class _CDriver
+{
+public:
+    bool CDriver();
+    bool IsDeviceAlive();
+};
+
+inline _CDriver* CDriver;
+
 
 
 namespace Offsets
 {
-    static const uintptr_t GWorld = 0x8D2D890;
-    static const uintptr_t GNames = 0x8C51A78;
-    static const uintptr_t GObjects = 0x8C55C00 - 0x8;
+    static const uintptr_t GWorld = 0x887E4F0;
+    static const uintptr_t GNames = 0x87A2628;
+    static const uintptr_t GObjects = 0x87A6790 - 0x8;
     static const uintptr_t ComponentToWorld = 0x140;
     static const uintptr_t BoneArray = 0x5C8;
     static const uintptr_t BoneArrayCache = 0x5D8;
@@ -40,6 +57,7 @@ namespace Offsets
         static const uintptr_t Children = 0x150;
         static const uintptr_t CustomTimeDilation = 0x78;
         static const uintptr_t ReplicatedMovement = 0x90;
+        static const uintptr_t ActorID = 0x90;
     };
 
     struct FRepMovement {
@@ -49,6 +67,15 @@ namespace Offsets
     struct USceneComponent
     {
         static const uintptr_t WorldLocation = 0x11C;
+        static const uintptr_t WorldRotation = 0x104;
+        static const uintptr_t Scale3D = 0x110;
+        static const uintptr_t AttachParent = 0xd0;
+    };
+
+    struct ACharacter
+    {
+        static const uintptr_t CharacterMovement = 0x420;
+
     };
 
     struct UGameInstance
@@ -67,6 +94,7 @@ namespace Offsets
         static const uintptr_t PlayerCameraManager = 0x430;
         static const uintptr_t ControlRotation = 0x3d0;
         static const uintptr_t NetConnection = 0x5c8;
+        static const uintptr_t Character = 0x3b8;
     };
 
     struct OnlineAthenaPlayerController
@@ -83,6 +111,7 @@ namespace Offsets
     struct APlayerState
     {
         static const uintptr_t PlayerName = 0x3A8;
+        static const uintptr_t PlayerId = 0x3c8;
     };
 
     struct AAthenaCharacter
@@ -451,7 +480,7 @@ struct FString : private TArray<wchar_t>
         wchar_t* buffer = new wchar_t[m_nCount + 1];
         memset(buffer, 0, (m_nCount + 1) * sizeof(wchar_t));
 
-    //    driver::read_physical_memory((PVOID)m_Data, buffer, m_nCount * sizeof(wchar_t));
+        driver::read_physical_memory((PVOID)m_Data, buffer, m_nCount * sizeof(wchar_t));
 
         std::wstring result(buffer);
         delete[] buffer;
@@ -499,18 +528,382 @@ struct FCameraCacheEntry
     FMinimalViewInfo POV; // 0x10(0x10)
 };
 
+
+namespace OutSDK
+{
+    class UPatternScan
+    {
+    public:
+        uintptr_t FindPattern(HANDLE hProcess, uintptr_t base, uintptr_t size, BYTE* sign, char* mask);
+        bool DataCompare(BYTE* data, BYTE* sign, char* mask);
+    };
+}
+
 namespace SDK
 {
 
     class UAthenaGameViewportClient
     {
     public:
-        uintptr_t GetGWorldLocation();
-        uintptr_t GetGNameLocation();
-        uintptr_t GetGObjectsLocation();
+        UWorld* GetGWorldLocation()
+        {
+            auto addr = read<uintptr_t>(BaseId + Offsets::GWorld);
+            return reinterpret_cast<UWorld*>(addr);
+        }
+
+        FNameEntry* GetGNameLocation()
+        {
+            auto addr = read<uintptr_t>(BaseId + Offsets::GNames);
+            return reinterpret_cast<FNameEntry*>(addr);
+        }
+
+        uintptr_t GetGObjectsLocation()
+        {
+            auto addr = read<uintptr_t>(BaseId + Offsets::GObjects);
+            return addr;
+        }
     };
 
-    class UClass
+    inline UAthenaGameViewportClient* AthenaGameViewportClient;
+
+
+
+    class UWorld
+    {
+    public:
+
+        UGameInstance* OwningGameInstance()
+        {
+            auto base = reinterpret_cast<uintptr_t>(Cache::GWorld);
+            auto addr = read<uintptr_t>(base + Offsets::UWorld::OwningGameInstance);
+            return reinterpret_cast<UGameInstance*>(addr);
+        }
+
+        AGameState* GameState()
+        {
+            auto base = reinterpret_cast<uintptr_t>(Cache::GWorld);
+            auto addr = read<uintptr_t>(base + Offsets::UWorld::GameState);
+            return reinterpret_cast<AGameState*>(addr);
+        }
+
+        ULevel* PersistentLevel()
+        {
+            auto base = reinterpret_cast<uintptr_t>(Cache::GWorld);
+            auto addr = read<uintptr_t>(base + Offsets::UWorld::PersistentLevel);
+            return reinterpret_cast<ULevel*>(addr);
+        }
+
+        TArray<ULevel*> Levels()
+        {
+            auto base = reinterpret_cast<uintptr_t>(Cache::GWorld);
+            auto addr = read<uintptr_t>(base + Offsets::UWorld::Level);
+            return *reinterpret_cast<TArray<ULevel*>*>(addr);
+        }
+
+    };
+
+    inline UWorld* World;
+
+    
+    class Chunk
+    {
+        char __pad0x0[0x1000];
+    };
+
+    class ULevel
+    {
+    public:
+        TArray<Chunk*> GetActors() const
+        {
+            return m_Actors;
+        }
+
+    private:
+        char __pad0xA0[0xA0];
+        TArray<Chunk*> m_Actors;
+    };
+
+
+    class AGameState
+    {
+    public:
+
+    };
+
+    class UGameInstance
+    {
+    public:
+        UPlayer* LocalPlayer()
+        {
+            auto base = reinterpret_cast<uintptr_t>(Cache::OwningGameInstance);
+            auto arr = read<uintptr_t>(base + Offsets::UGameInstance::LocalPlayers);
+            auto addr = read<uintptr_t>(arr);
+            return reinterpret_cast<UPlayer*>(addr);
+        }
+    };
+
+    inline UGameInstance* OwningGameInstance;
+
+
+
+    class UPlayer
+    {
+    public:
+        APlayerController* PlayerController()
+        {
+            auto base = reinterpret_cast<uintptr_t>(Cache::LocalPlayers);
+            auto addr = read<uintptr_t>(base + Offsets::UPlayer::PlayerController);
+            return reinterpret_cast<APlayerController*>(addr);
+        }
+    };
+
+
+    class AActor
+    {
+    public:
+        USceneComponent* RootComponent()
+        {
+            auto base = reinterpret_cast<uintptr_t>(this);
+            auto addr = read<uintptr_t>(base + Offsets::AActor::RootComponent);
+            return reinterpret_cast<USceneComponent*>(addr);
+        }
+
+        uint32_t Index()
+        {
+            auto base = reinterpret_cast<uintptr_t>(this);
+            auto addr = read<uint32_t>(base + Offsets::AActor::ActorID);
+            return addr;
+        }
+
+        float CustomTimeDilation()
+        {
+            auto base = reinterpret_cast<uintptr_t>(this);
+            auto addr = read<float>(base + Offsets::AActor::CustomTimeDilation);
+            return addr;
+        }
+    };
+    
+
+    class APawn : public AActor
+    {
+    public:
+        APlayerState* PlayerState()
+        {
+            auto base = reinterpret_cast<uintptr_t>(Cache::AcknoledgedPawn);
+            auto addr = read<uintptr_t>(base + Offsets::APawn::PlayerState);
+            return reinterpret_cast<APlayerState*>(addr);
+        }
+
+        Vector3 ControlInputVector()
+        {
+            auto base = reinterpret_cast<uintptr_t>(Cache::AcknoledgedPawn);
+            auto addr = read<Vector3>(base + Offsets::APawn::ControlInputVector);
+            return (addr);
+        }
+
+        Vector3 SetControlInputVector(Vector3 New)
+        {
+            auto base = reinterpret_cast<uintptr_t>(Cache::AcknoledgedPawn);
+            auto addr = write<Vector3>(base + Offsets::APawn::ControlInputVector, New);
+            return (addr);
+        }
+
+
+        //Vector3 ControlInputVector()
+        //{
+        //    return read<Vector3>(reinterpret_cast<uintptr_t>(Cache::AcknoledgedPawn) + Offsets::APawn::ControlInputVector);
+        //}
+
+        //Vector3 SetControlInputVector(Vector3 New)
+        //{
+        //    return write<Vector3>(reinterpret_cast<uintptr_t>(Cache::AcknoledgedPawn) + Offsets::APawn::ControlInputVector, New);
+        //}
+    };
+
+
+
+    class UCharacterMovementComponent
+    {
+
+    };
+    class ACharacter : public APawn
+    {
+    public:
+        UCharacterMovementComponent* CharacterMovement()
+        {
+            auto base = reinterpret_cast<uintptr_t>(this);
+            auto addr = read<uintptr_t>(base + Offsets::ACharacter::CharacterMovement);
+            return reinterpret_cast<UCharacterMovementComponent*>(addr);
+        }
+    };
+
+
+
+
+    class AController : public AActor
+    {
+    public:
+        FRotator ControlRotation()
+        {
+            auto base = reinterpret_cast<uintptr_t>(Cache::PlayerController);
+            auto addr = read<FRotator>(base + Offsets::APlayerController::ControlRotation);
+            return addr;
+        }
+
+        ACharacter* Character()
+        {
+            auto base = reinterpret_cast<uintptr_t>(Cache::PlayerController);
+            auto addr = read<uintptr_t>(base + Offsets::APlayerController::Character);
+            return reinterpret_cast<ACharacter*>(addr);
+        }
+    };
+    class APlayerController : public AController
+    {
+    public:
+        APawn* AcknowledgedPawn()
+        {
+            auto base = reinterpret_cast<uintptr_t>(Cache::PlayerController);
+            auto addr = read<uintptr_t>(base + Offsets::APlayerController::AcknowledgedPawn);
+            return reinterpret_cast<APawn*>(addr);
+        }
+
+        APlayerCameraManager* PlayerCameraManager()
+        {
+            auto base = reinterpret_cast<uintptr_t>(Cache::PlayerController);
+            auto addr = read<uintptr_t>(base + Offsets::APlayerController::PlayerCameraManager);
+            return reinterpret_cast<APlayerCameraManager*>(addr);
+        }
+
+    };
+
+    inline APlayerController* PlayerController;
+
+
+
+
+
+    class USceneComponent
+    {
+    public:
+        Vector3 RelativeLocation()
+        {
+            auto base = reinterpret_cast<uintptr_t>(Cache::RootComponent);
+            auto addr = read<Vector3>(base + Offsets::USceneComponent::WorldLocation);
+            return addr;
+        }
+
+        Vector3 RelativeRotation()
+        {
+            auto base = reinterpret_cast<uintptr_t>(Cache::RootComponent);
+            auto addr = read<Vector3>(base + Offsets::USceneComponent::WorldRotation);
+            return addr;
+        }
+
+        Vector3 Scale3D()
+        {
+            auto base = reinterpret_cast<uintptr_t>(Cache::RootComponent);
+            auto addr = read<Vector3>(base + Offsets::USceneComponent::Scale3D);
+            return addr;
+        }
+
+        AActor* AttachParent()
+        {
+            auto base = reinterpret_cast<uintptr_t>(Cache::RootComponent);
+            auto addr = read<uintptr_t>(base + Offsets::USceneComponent::AttachParent);
+            return reinterpret_cast<AActor*>(addr);
+        }
+    };
+
+    class APlayerState
+    {
+    public:
+        FString PlayerName()
+        {
+            auto base = reinterpret_cast<uintptr_t>(Cache::PlayerState);
+            auto addr = read<FString>(base + Offsets::APlayerState::PlayerName);
+            return addr;
+        }
+
+        int32_t PlayerId()
+        {
+            auto base = reinterpret_cast<uintptr_t>(Cache::PlayerState);
+            auto addr = read<int32_t>(base + Offsets::APlayerState::PlayerId);
+            return addr;
+        }
+    };
+
+    class APlayerCameraManager
+    {
+    public:
+        FCameraCacheEntry* CameraCache()
+        {
+            auto base = reinterpret_cast<uintptr_t>(Cache::CameraManager);
+            auto addr = read<uintptr_t>(base + Offsets::APlayerCameraManager::CameraCache);
+            return reinterpret_cast<FCameraCacheEntry*>(addr);
+        }
+        float GetDefaultFov()
+        {
+            return read<float>(reinterpret_cast<uintptr_t>(Cache::CameraManager) + Offsets::APlayerCameraManager::DefaultFOV);
+        }
+        float SetFOV(float New)
+        {
+            return write<float>(reinterpret_cast<uintptr_t>(Cache::CameraManager) + Offsets::APlayerCameraManager::DefaultFOV, New);
+        }
+    };
+
+    inline APlayerCameraManager* PlayerCameraManager;
+
+    class AAthenaCharacter : public ACharacter
+    {
+    public:
+    };
+
+    class UWieldedItemComponent
+    {
+    public:
+
+    };
+
+    class AAthenaPlayerCharacter : public AAthenaCharacter
+    {
+    public:
+
+    };
+
+    class UDrunkennessComponent
+    {
+    public:
+
+    };
+
+    class UDrowningComponent
+    {
+    public:
+
+    };
+
+    class UAthenaCharacterMovementComponent : public UCharacterMovementComponent
+    {
+    public:
+    };
+
+    class AShip : public AActor
+    {
+    public:
+
+    };
+
+
+    class AHullDamage : public AActor
+    {
+    public:
+
+    };
+
+
+    // Global Classes
+
+    class _UClass
     {
     public:
         bool IsPointerValid(uintptr_t Address);
@@ -518,6 +911,7 @@ namespace SDK
         bool IsFloatValid(float flt);
     };
 
+    inline _UClass* UClass;
 
     class FNameEntry
     {
@@ -528,22 +922,10 @@ namespace SDK
         int Offset = 0xC;
     };
 
+    inline FNameEntry* FName;
 
-    class AController
-    {
-    public:
-        FRotator GetControlRotation();
-        Vector3 GetControlInputVector();
-        Vector3 SetControlInputVector(Vector3 New);
-    };
 
-    class APlayerCameraManager
-    {
-    public:
-        FCameraCacheEntry CameraCache();
-        float GetDefaultFov();
-        float SetFOV(float New);
-    };
+
 
     class USkeletalMeshComponent
     {
@@ -552,4 +934,8 @@ namespace SDK
 
     };
 
+    inline USkeletalMeshComponent* SkeletalMeshComponent;
+
+
 }
+

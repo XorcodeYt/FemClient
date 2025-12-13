@@ -8,8 +8,9 @@
 #include <TlHelp32.h>
 #include <fstream>
 #include <dwmapi.h>
+
 #include "imgui.h"
-#include "menu.h"
+#include "../Menu/menu.h"
 #include <imgui_impl_dx9.h>
 #include "imgui_impl_win32.h"
 
@@ -17,6 +18,9 @@
 #pragma comment(lib, "dxguid.lib")
 
 inline extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
+
+
+
 
 namespace OverlayWindow
 {
@@ -53,7 +57,6 @@ class Overlay
 public:
 	bool Init();
 private:
-	bool WindowFocus = false;
 
 	void SetWindowFocus();
 	void GlobalRender();
@@ -62,3 +65,5 @@ private:
 	void SetTheme();
 	static LRESULT CALLBACK WindowProc(HWND hWnd, UINT Message, WPARAM wParam, LPARAM lParam);
 };
+
+inline Overlay* overlay;
