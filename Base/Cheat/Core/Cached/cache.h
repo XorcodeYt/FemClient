@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint> // uintptr_t
+#include <vector> // vector
 
 
 namespace SDK {
@@ -13,7 +14,10 @@ namespace SDK {
 	class USceneComponent;
 	class APlayerState;
 	class APlayerCameraManager;
-	class AGameState;  // <-- add this
+	class AGameState;
+	class AActor;
+	class AAthenaPlayerCharacter;
+	class AShip;
 }
 struct FCameraCacheEntry;
 
@@ -37,5 +41,9 @@ namespace Cache
 
 	inline SDK::APlayerCameraManager* CameraManager;
 	inline FCameraCacheEntry* CameraCache;
-};
 
+
+	inline std::vector<SDK::AActor*> RawActors;
+	inline std::vector<SDK::AAthenaPlayerCharacter*> Players;
+	inline std::vector<SDK::AShip*> Ships;
+};

@@ -179,5 +179,11 @@
     <ClInclude Include="Cheat\Core\Threads\game.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="Cheat\Features\Config.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="Cheat\Features\CheatConfig.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>

@@ -26,13 +26,18 @@ public:
 
 inline _CDriver* CDriver;
 
-
-
 namespace Offsets
 {
-    static const uintptr_t GWorld = 0x887E4F0;
-    static const uintptr_t GNames = 0x87A2628;
-    static const uintptr_t GObjects = 0x87A6790 - 0x8;
+    inline bool useXbx = false; //idk if we ll keep that its shitty as hell
+
+    static const uintptr_t SteamGWorld = 0x8dc7250;
+    static const uintptr_t SteamGNames = 0x8ceb3d8;
+    static const uintptr_t SteamGObjects = 0x8cef560 - 0x8;
+
+    static const uintptr_t XbxGWorld = 0x887E4F0;
+    static const uintptr_t XbxGNames = 0x87A2628;
+    static const uintptr_t XbxGObjects = 0x87A6790 - 0x8;
+
     static const uintptr_t ComponentToWorld = 0x140;
     static const uintptr_t BoneArray = 0x5C8;
     static const uintptr_t BoneArrayCache = 0x5D8;
@@ -541,32 +546,43 @@ namespace OutSDK
 
 namespace SDK
 {
-
     class UAthenaGameViewportClient
     {
+    private: 
+        uintptr_t GetWorldOffset()
+        {
+            return Offsets::useXbx ? Offsets::XbxGWorld : Offsets::SteamGWorld;
+        }
+        uintptr_t GetNameOffset()
+        {
+            return Offsets::useXbx ? Offsets::XbxGNames : Offsets::SteamGNames;
+        }
+        uintptr_t GetObjectsOffset()
+        {
+            return Offsets::useXbx ? Offsets::XbxGObjects : Offsets::SteamGObjects;
+        }
+
     public:
         UWorld* GetGWorldLocation()
         {
-            auto addr = read<uintptr_t>(BaseId + Offsets::GWorld);
+            auto addr = read<uintptr_t>(BaseId + GetWorldOffset());
             return reinterpret_cast<UWorld*>(addr);
         }
 
         FNameEntry* GetGNameLocation()
         {
-            auto addr = read<uintptr_t>(BaseId + Offsets::GNames);
+            auto addr = read<uintptr_t>(BaseId + GetNameOffset());
             return reinterpret_cast<FNameEntry*>(addr);
         }
 
         uintptr_t GetGObjectsLocation()
         {
-            auto addr = read<uintptr_t>(BaseId + Offsets::GObjects);
+            auto addr = read<uintptr_t>(BaseId + GetObjectsOffset());
             return addr;
         }
     };
 
     inline UAthenaGameViewportClient* AthenaGameViewportClient;
-
-
 
     class UWorld
     {
@@ -604,23 +620,18 @@ namespace SDK
 
     inline UWorld* World;
 
-    
-    class Chunk
-    {
-        char __pad0x0[0x1000];
-    };
-
+   
     class ULevel
     {
     public:
-        TArray<Chunk*> GetActors() const
+        TArray<AActor*> GetActors() const
         {
             return m_Actors;
         }
 
     private:
         char __pad0xA0[0xA0];
-        TArray<Chunk*> m_Actors;
+        TArray<AActor*> m_Actors;
     };
 
 
@@ -843,11 +854,11 @@ namespace SDK
         }
         float GetDefaultFov()
         {
-            return read<float>(reinterpret_cast<uintptr_t>(Cache::CameraManager) + Offsets::APlayerCameraManager::DefaultFOV);
+            return read<float>(reinterpret_cast<uintptr_t>(Cache::CameraManager) + Offsets::APlayerCameraManager::DefaultFOV + 0x4);
         }
         float SetFOV(float New)
         {
-            return write<float>(reinterpret_cast<uintptr_t>(Cache::CameraManager) + Offsets::APlayerCameraManager::DefaultFOV, New);
+            return write<float>(reinterpret_cast<uintptr_t>(Cache::CameraManager) + Offsets::APlayerCameraManager::DefaultFOV + 0x4, New);
         }
     };
 

@@ -62,7 +62,6 @@ private:
 	void GlobalRender();
 	bool DirectXInit();
 	void SetupWindow();
-	void SetTheme();
 	static LRESULT CALLBACK WindowProc(HWND hWnd, UINT Message, WPARAM wParam, LPARAM lParam);
 };
 

@@ -5,8 +5,17 @@ void GameThreads::GameEngine::OnStart()
 	if (!CDriver->IsDeviceAlive())
 		return;
 
+	auto TempGWorld = read<uintptr_t>(BaseId + Offsets::SteamGWorld);
+	auto TempGNames = read<uintptr_t>(BaseId + Offsets::SteamGNames);
 
-
+	if (!SDK::UClass->IsPointerValid(TempGWorld) || !SDK::UClass->IsPointerValid(TempGNames)) {
+		Offsets::useXbx = true;
+		std::cout << "Using Xbox" << std::endl;
+	}
+	else {
+		Offsets::useXbx = false;
+		std::cout << "Using Steam" << std::endl;
+	}
 
 	std::thread CachedEvent(Tick);
 	CachedEvent.detach();
@@ -20,11 +29,12 @@ void GameThreads::GameEngine::Tick()
 		Cache::GNames = SDK::AthenaGameViewportClient->GetGNameLocation();
 		Cache::GObjects = SDK::AthenaGameViewportClient->GetGObjectsLocation();
 
-	//	std::cout << "GWorld Pointer -> " << Cache::GWorld << std::endl;
-	//	std::cout << "GNames Pointer -> " << Cache::GNames << std::endl;
-
-		if (!SDK::UClass->IsPointerValid(reinterpret_cast<uintptr_t>(Cache::GWorld)) || !SDK::UClass->IsPointerValid(reinterpret_cast<uintptr_t>(Cache::GNames)))
+		if (!SDK::UClass->IsPointerValid(reinterpret_cast<uintptr_t>(Cache::GWorld)) || 
+			!SDK::UClass->IsPointerValid(reinterpret_cast<uintptr_t>(Cache::GNames)))
 			continue;
+
+		//std::cout << "GWorld Pointer -> " << Cache::GWorld << std::endl;
+		//std::cout << "GNames Pointer -> " << Cache::GNames << std::endl;
 
 		Cache::OwningGameInstance = Cache::GWorld->OwningGameInstance();
 		//std::cout << "OwningGameInstance Pointer -> " << Cache::OwningGameInstance << std::endl;
@@ -53,8 +63,54 @@ void GameThreads::GameEngine::Tick()
 		Cache::CameraCache = Cache::CameraManager->CameraCache();
 		//std::cout << "CameraCache Pointer -> " << Cache::CameraCache << std::endl;
 
+		uintptr_t GameState = read<uintptr_t>(reinterpret_cast<uintptr_t>(Cache::GameState));
+		uintptr_t ShipService = GameState + Offsets::AthenaGameState::ShipService;
 
+		if (!SDK::UClass->IsPointerValid(ShipService)) {
+			std::cout << "ShipService pointer invalid, skipping iteration" << std::endl;
+			continue;
+		}
 
+		Cache::RawActors.clear();
+		Cache::Players.clear();
+		Cache::Ships.clear();
+
+		//TArray<SDK::ULevel*> Levels = Cache::GWorld->Levels();
+
+		//for (int i = 0; i < 2; ++i) { //not Levels.Length() because 2 is more that enought for now (remember if we not find smt that can be the cause)
+
+		//	SDK::ULevel* Level = Levels.GetById(i);
+
+		//	TArray<SDK::AActor*> Actors = Level->GetActors();
+
+		//	for (int j = 0; j < Actors.Length(); ++j) {
+
+		//		SDK::AActor* ActorPtr = Actors.GetById(j);
+
+		//		Cache::RawActors.push_back(ActorPtr);
+		//		std::cout << "ADDED ACTOR TO CACHE" << std::endl;
+
+		//		uintptr_t Actor = read<uintptr_t>(reinterpret_cast<uintptr_t>(ActorPtr));
+
+		//		int index = read<int>(Actor + 0x24);
+
+		//		std::string name = Cache::GNames->GetNameByIndex(index);
+
+		//		if (name.find("BP_PlayerPirate_C") != std::string::npos) {
+		//			auto player = reinterpret_cast<SDK::AAthenaPlayerCharacter*>(ActorPtr);
+		//			Cache::Players.push_back(player);
+		//			std::cout << "ADDED PLAYER TO CACHE" << std::endl;
+		//		}
+
+		//		if (name.find("BP_SmallShipTemplate_C") != std::string::npos || name.find("BP_MediumShipTemplate_C") != std::string::npos ||
+		//			name.find("BP_LargeShipTemplate_C") != std::string::npos || name.find("BP_SmallShipNetProxy_C") != std::string::npos ||
+		//			name.find("BP_MediumShipNetProxy_C") != std::string::npos || name.find("BP_LargeShipNetProxy_C") != std::string::npos) {
+		//			auto ship = reinterpret_cast<SDK::AShip*>(ActorPtr);
+		//			Cache::Ships.push_back(ship);
+		//			std::cout << "ADDED SHIP TO CACHE" << std::endl;
+		//		}
+		//	}
+		//}
 
 		std::this_thread::sleep_for(std::chrono::milliseconds(2));
 	}

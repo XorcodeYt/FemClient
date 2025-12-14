@@ -1,5 +1,6 @@
 ﻿#include <vector>
 #include "menu.h"
+#include "../Features/CheatConfig.h"
 
 constexpr float TAB_WIDTH = 180.0f;
 constexpr float TAB_HEIGHT = 28.0f;
@@ -108,28 +109,35 @@ void menu::InitMenu(LPDIRECT3DDEVICE9 g_pd3dDevice) {
 }
 
 void RenderTabContent() {
-    static float exampleSliderValue = 50.0f;
-    static bool exampleCheckboxValue = false;
 
     switch (menu::vars::selected_tab) {
+
     case 0:
-        ImGui::SliderFloat("Example Slider", &exampleSliderValue, 0.0f, 100.0f);
-        ImGui::Checkbox("Example Checkbox", &exampleCheckboxValue);
+        ImGui::Checkbox("Enable Custom FOV", &config::view::FovEnabled);
+        ImGui::SliderFloat("FOV Value", &config::view::FovValue, 90.0f, 180.0f);
         break;
+
     case 1:
         break;
+
     case 2:
         break;
+
     case 3:
         break;
+
     case 4:
         break;
+
     case 5:
         break;
+
     case 6:
         break;
+
     case 7:
         break;
+
     default:
         break;
     }

@@ -16,7 +16,6 @@ bool Overlay::Init()
 	if (!DirectX9Interface::pDevice)
 		return false;
 
-	SetTheme();
 	menu::InitMenu(DirectX9Interface::pDevice);
 
 
@@ -73,7 +72,7 @@ void Overlay::SetWindowFocus()
 			WindowFocus = true;
 		}
 	}
-	OverlayWindow::Name = "FemClient";
+	OverlayWindow::Name = "KittyHook";
 }
 
 void Overlay::GlobalRender()
@@ -106,7 +105,8 @@ void Overlay::GlobalRender()
 		TempRect.top = TempPoint.y;
 
 		ImGuiIO& io = ImGui::GetIO();
-		io.ImeWindowHandle = OverlaySettings::gameHWND;
+		ImGuiViewport* viewport = ImGui::GetMainViewport();
+		viewport->PlatformHandleRaw = (void*)OverlaySettings::gameHWND;
 
 		POINT TempPoint2;
 		GetCursorPos(&TempPoint2);
@@ -140,10 +140,34 @@ void Overlay::GlobalRender()
 			DirectX9Interface::pDevice->Reset(&DirectX9Interface::pParams);
 		}
 
+		if (GetAsyncKeyState(VK_INSERT) & 1) {
+			menu::menu_open = !menu::menu_open;
+
+			if (menu::menu_open) {
+				SetWindowLong(OverlayWindow::Hwnd, GWL_EXSTYLE, WS_EX_TOPMOST | WS_EX_TOOLWINDOW);
+			}
+			else
+			{
+				SetWindowLong(OverlayWindow::Hwnd, GWL_EXSTYLE, WS_EX_TOPMOST | WS_EX_TRANSPARENT | WS_EX_LAYERED | WS_EX_TOOLWINDOW);
+			}
+
+			INPUT input = { 0 };
+
+			// Mouse down
+			input.type = INPUT_MOUSE;
+			input.mi.dwFlags = MOUSEEVENTF_LEFTDOWN;
+			SendInput(1, &input, sizeof(INPUT));
+
+			// Mouse up
+			ZeroMemory(&input, sizeof(INPUT));
+			input.type = INPUT_MOUSE;
+			input.mi.dwFlags = MOUSEEVENTF_LEFTUP;
+			SendInput(1, &input, sizeof(INPUT));
+		}
+
 		ImGui_ImplDX9_NewFrame();
 		ImGui_ImplWin32_NewFrame();
 		ImGui::NewFrame();
-
 
 		menu::RenderMenu();
 
@@ -214,6 +238,7 @@ bool Overlay::DirectXInit()
 	ImGuiIO& io = ImGui::GetIO();
 	ImGui::GetIO().WantCaptureMouse || ImGui::GetIO().WantTextInput || ImGui::GetIO().WantCaptureKeyboard;
 	io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
+	io.IniFilename = NULL;
 
 	ImGui_ImplWin32_Init(OverlayWindow::Hwnd);
 	ImGui_ImplDX9_Init(DirectX9Interface::pDevice);
@@ -297,61 +322,4 @@ LRESULT CALLBACK  Overlay::WindowProc(HWND hWnd, UINT Message, WPARAM wParam, LP
 		break;
 	}
 	return 0;
-}
-
-void Overlay::SetTheme()
-{
-	ImGuiIO& io = ImGui::GetIO();
-	ImGuiStyle& style = ImGui::GetStyle();
-
-	ImGui::StyleColorsDark();
-
-	style.WindowPadding = ImVec2(8, 8);
-	style.FramePadding = ImVec2(6, 4);
-	style.ItemSpacing = ImVec2(6, 6);
-	style.WindowRounding = 8.0f;
-	style.FrameRounding = 8.0f;
-	style.ScrollbarRounding = 12.0f;
-	style.ChildRounding = 8.0f;
-	style.GrabRounding = 4.0f;
-	style.TabRounding = 4.0f;
-	style.WindowTitleAlign = ImVec2(0.5f, 0.5f); 
-
-	ImVec4 accentColor = ImVec4(0.40f, 0.60f, 0.80f, 1.00f);
-
-	style.Colors[ImGuiCol_Text] = ImVec4(1.00f, 1.00f, 1.00f, 0.85f);
-	style.Colors[ImGuiCol_WindowBg] = ImVec4(0.07f, 0.08f, 0.10f, 1.00f); 
-	style.Colors[ImGuiCol_ChildBg] = ImVec4(0.08f, 0.09f, 0.11f, 1.00f); 
-	style.Colors[ImGuiCol_FrameBg] = ImVec4(0.18f, 0.21f, 0.25f, 1.00f);
-
-	style.Colors[ImGuiCol_FrameBgHovered] = ImVec4(0.25f, 0.28f, 0.33f, 1.00f);
-	style.Colors[ImGuiCol_FrameBgActive] = ImVec4(0.30f, 0.33f, 0.38f, 1.00f);
-
-	style.Colors[ImGuiCol_TitleBg] = ImVec4(0.08f, 0.10f, 0.13f, 1.00f);
-	style.Colors[ImGuiCol_TitleBgActive] = style.Colors[ImGuiCol_WindowBg]; 
-
-	style.Colors[ImGuiCol_Header] = ImVec4(0.20f, 0.23f, 0.27f, 1.00f);
-	style.Colors[ImGuiCol_HeaderHovered] = ImVec4(0.30f, 0.33f, 0.38f, 1.00f);
-	style.Colors[ImGuiCol_HeaderActive] = ImVec4(0.35f, 0.38f, 0.43f, 1.00f);
-
-	style.Colors[ImGuiCol_Button] = style.Colors[ImGuiCol_FrameBg];
-	style.Colors[ImGuiCol_ButtonHovered] = style.Colors[ImGuiCol_FrameBgHovered];
-	style.Colors[ImGuiCol_ButtonActive] = style.Colors[ImGuiCol_FrameBgActive];
-
-	style.Colors[ImGuiCol_CheckMark] = accentColor;
-	style.Colors[ImGuiCol_SliderGrab] = accentColor;
-	style.Colors[ImGuiCol_SliderGrabActive] = ImVec4(0.60f, 0.80f, 1.00f, 1.00f); 
-	style.Colors[ImGuiCol_ScrollbarGrab] = ImVec4(0.30f, 0.33f, 0.38f, 1.00f);
-	style.Colors[ImGuiCol_ScrollbarGrabHovered] = ImVec4(0.40f, 0.43f, 0.48f, 1.00f);
-	style.Colors[ImGuiCol_ScrollbarGrabActive] = ImVec4(0.50f, 0.53f, 0.58f, 1.00f);
-
-	style.Colors[ImGuiCol_Separator] = ImVec4(0.30f, 0.33f, 0.38f, 0.50f);
-
-
-//	io.Fonts->AddFontFromFileTTF("C:\\Windows\\Fonts\\arial.ttf", 16.5f);
-
-
-
-	io.Fonts->Build();
-
 }

@@ -1,5 +1,5 @@
 #include <Windows.h>
-#include "sdk.h"
+#include "External/SDK/sdk.h"
 #include "Cheat/Overlay/overlay.h"
 #include "Cheat/Core/Threads/game.h"
 
@@ -19,8 +19,6 @@ int main()
 	_tslog->log("SUCCESS", "Driver Loaded Successfully!");
 	Sleep(1500);
 
-
-
 	GameThreads::GEngine->OnStart();
 
 
@@ -31,5 +29,4 @@ int main()
 		exit(0);
 
 	_tslog->log("SUCCESS", "Overlay Inited!");
-
 }

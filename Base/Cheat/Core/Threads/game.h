@@ -1,6 +1,7 @@
 #pragma once
 #include <sdk.h>
 #include "../Cached/cache.h"
+#include "../../Features/CheatConfig.h"
 #include <Windows.h>
 #include <thread>
 #include <chrono>
