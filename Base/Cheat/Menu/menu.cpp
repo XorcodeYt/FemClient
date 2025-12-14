@@ -124,15 +124,25 @@ void RenderTabContent() {
         break;
 
     case 3:
+        ImGui::Text("Warning tweaking these values could affect hit registeration");
+        ImGui::Checkbox("Enable Quick Swap", &config::WeaponMods::QuickSwap);
+        ImGui::Checkbox("Enable Fast Scope", &config::WeaponMods::FastScope);
+        ImGui::Checkbox("Enable Fast Shoot", &config::WeaponMods::FastShoot);
+        ImGui::Checkbox("Enable Fast Zoom", &config::WeaponMods::FastZoom);
+        ImGui::Checkbox("Enable Fast Reload", &config::WeaponMods::FastReload);
+
         break;
 
     case 4:
+        ImGui::Checkbox("Enable Air Control", &config::Exploit::AirControl);
         break;
 
     case 5:
         break;
 
     case 6:
+        ImGui::Text("If you are using a AZERTY keyboard check this");
+        ImGui::Checkbox("Enable Keyboard Mode", &config::Settings::KeyboardMode);
         break;
 
     case 7:

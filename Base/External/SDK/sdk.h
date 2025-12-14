@@ -673,11 +673,11 @@ namespace SDK
     private: 
         uintptr_t GetWorldOffset()
         {
-            return 0x887E4F0;
+            return Offsets::useXbx ? Offsets::XbxGWorld : Offsets::SteamGWorld;
         }
         uintptr_t GetNameOffset()
         {
-            return 0x87A2628;
+            return Offsets::useXbx ? Offsets::XbxGNames : Offsets::SteamGNames;
         }
         uintptr_t GetObjectsOffset()
         {
