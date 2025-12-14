@@ -19,6 +19,7 @@ namespace SDK {
 	class AAthenaPlayerCharacter;
 	class AShip;
 }
+
 struct FCameraCacheEntry;
 
 namespace Cache

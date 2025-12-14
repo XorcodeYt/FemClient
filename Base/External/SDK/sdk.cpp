@@ -42,8 +42,8 @@ std::string SDK::FNameEntry::GetNameByIndex(uint32_t index)
 {
 	try
 	{
-		const auto chunk_offset = (index / ChunkSize) * 8;
-		const auto chunk_index_offset = (index % ChunkSize) * 8;
+		const auto chunk_offset = (index / 0x4000) * 8;
+		const auto chunk_index_offset = (index % 0x4000) * 8;
 
 		auto base = reinterpret_cast<uintptr_t>(Cache::GNames);
 		const auto name_chunk = read<uintptr_t>(base + chunk_offset);
@@ -52,7 +52,7 @@ std::string SDK::FNameEntry::GetNameByIndex(uint32_t index)
 		if (!name_ptr) return std::string{};  
 
 		char name_text[256] = { 0 };
-		driver::read_physical_memory((PVOID)(name_ptr + Offset), name_text, sizeof(name_text));
+		driver::read_physical_memory((PVOID)(name_ptr + 0xC), name_text, sizeof(name_text));
 		
 		return  std::string { name_text };
 	}

@@ -442,34 +442,34 @@ template<class T>
 class TArray
 {
 public:
-	int Length() const
-	{
-		return m_nCount;
-	}
+    int Length() const
+    {
+        return m_nCount;
+    }
 
-	bool IsValid() const
-	{
-		if (m_nCount > m_nMax)
-			return false;
-		if (!m_Data)
-			return false;
-		return true;
-	}
+    bool IsValid() const
+    {
+        if (m_nCount > m_nMax)
+            return false;
+        if (!m_Data)
+            return false;
+        return true;
+    }
 
-	uint64_t GetAddress() const
-	{
-		return m_Data;
-	}
+    uint64_t GetAddress() const
+    {
+        return m_Data;
+    }
 
-	T GetById(int i)
-	{
-		return read<T>(m_Data + i * sizeof(T));
-	}
+    T GetById(int i)
+    {
+        return read<T>(m_Data + i * sizeof(T));
+    }
 
 protected:
-	uint64_t m_Data;
-	uint32_t m_nCount;
-	uint32_t m_nMax;
+    uint64_t m_Data;
+    uint32_t m_nCount;
+    uint32_t m_nMax;
 };
 
 
@@ -546,16 +546,138 @@ namespace OutSDK
 
 namespace SDK
 {
+
+
+
+    class UObject
+    {
+    public:
+        virtual ~UObject() = default; // Virtual destructor if the class has vtable
+
+    private:
+        char __pad0x10[0x28]; // UObject base padding
+    };
+
+
+
+    class UWorld : public UObject
+    {
+    public:
+
+        UGameInstance* OwningGameInstance()
+        {
+            auto base = reinterpret_cast<uintptr_t>(Cache::GWorld);
+            auto addr = read<uintptr_t>(base + Offsets::UWorld::OwningGameInstance);
+            return reinterpret_cast<UGameInstance*>(addr);
+        }
+
+        AGameState* GameState()
+        {
+            auto base = reinterpret_cast<uintptr_t>(Cache::GWorld);
+            auto addr = read<uintptr_t>(base + Offsets::UWorld::GameState);
+            return reinterpret_cast<AGameState*>(addr);
+        }
+
+        ULevel* PersistentLevel()
+        {
+            auto base = reinterpret_cast<uintptr_t>(Cache::GWorld);
+            auto addr = read<uintptr_t>(base + Offsets::UWorld::PersistentLevel);
+            return reinterpret_cast<ULevel*>(addr);
+        }
+
+        ULevel* Levels() const
+        {
+            uintptr_t base = reinterpret_cast<uintptr_t>(this);
+            uintptr_t arrayAddr = read<uintptr_t>(base + Offsets::UWorld::Level);
+            return reinterpret_cast<ULevel*>(arrayAddr);
+        }
+
+        int LevelsCount() const
+        {
+            uintptr_t base = reinterpret_cast<uintptr_t>(this);
+            int arrayAddr = read<int>(base + Offsets::UWorld::Level + 0x8);
+            return arrayAddr;
+        }
+    private:
+        char padding[0x8A0 - sizeof(UObject)];  // 0x8A0 - 0x28 = 0x878
+
+    };
+
+
+    class AActor : public UObject
+    {
+    public:
+        AActor* GetById(int i)
+        {
+            return reinterpret_cast<AActor*>(read<uintptr_t>(reinterpret_cast<uintptr_t>(this) + i * sizeof(uintptr_t)));
+        }
+
+        USceneComponent* RootComponent()
+        {
+            auto base = reinterpret_cast<uintptr_t>(this);
+            auto addr = read<uintptr_t>(base + Offsets::AActor::RootComponent);
+            return reinterpret_cast<USceneComponent*>(addr);
+        }
+
+        uint32_t Index()
+        {
+            auto base = reinterpret_cast<uintptr_t>(this);
+            auto addr = read<uint32_t>(base + Offsets::AActor::ActorID);
+            return addr;
+        }
+
+        float CustomTimeDilation()
+        {
+            auto base = reinterpret_cast<uintptr_t>(this);
+            auto addr = read<float>(base + Offsets::AActor::CustomTimeDilation);
+            return addr;
+        }
+    private:
+        char __padAActor[0x378];
+    };
+
+
+    class ULevel : public UObject
+    {
+    public:
+        ULevel* GetById(int i)
+        {
+            return reinterpret_cast<ULevel*>(read<uintptr_t>(reinterpret_cast<uintptr_t>(this) + i * sizeof(uintptr_t)));
+        }
+
+        AActor* GetActors() const
+        {
+            uintptr_t base = reinterpret_cast<uintptr_t>(this);
+            uintptr_t actorsAddr = read<uintptr_t>(base + 0xA0);  // TArray IS at this address
+
+            // Create and return TArray object
+            return reinterpret_cast<AActor*>(actorsAddr);
+        }
+
+        int GetActorsCount() const
+        {
+            uintptr_t base = reinterpret_cast<uintptr_t>(this);
+            int actorsAddr = read<int>(base + 0xA0 + 0x8);  // TArray IS at this address
+
+            // Create and return TArray object
+            return actorsAddr;
+        }
+
+    private:
+        // Just padding, NO m_Actors member!
+        char __pad[0x300 - 0x28];  // Full padding
+    };
+
     class UAthenaGameViewportClient
     {
     private: 
         uintptr_t GetWorldOffset()
         {
-            return Offsets::useXbx ? Offsets::XbxGWorld : Offsets::SteamGWorld;
+            return 0x887E4F0;
         }
         uintptr_t GetNameOffset()
         {
-            return Offsets::useXbx ? Offsets::XbxGNames : Offsets::SteamGNames;
+            return 0x87A2628;
         }
         uintptr_t GetObjectsOffset()
         {
@@ -584,55 +706,10 @@ namespace SDK
 
     inline UAthenaGameViewportClient* AthenaGameViewportClient;
 
-    class UWorld
-    {
-    public:
-
-        UGameInstance* OwningGameInstance()
-        {
-            auto base = reinterpret_cast<uintptr_t>(Cache::GWorld);
-            auto addr = read<uintptr_t>(base + Offsets::UWorld::OwningGameInstance);
-            return reinterpret_cast<UGameInstance*>(addr);
-        }
-
-        AGameState* GameState()
-        {
-            auto base = reinterpret_cast<uintptr_t>(Cache::GWorld);
-            auto addr = read<uintptr_t>(base + Offsets::UWorld::GameState);
-            return reinterpret_cast<AGameState*>(addr);
-        }
-
-        ULevel* PersistentLevel()
-        {
-            auto base = reinterpret_cast<uintptr_t>(Cache::GWorld);
-            auto addr = read<uintptr_t>(base + Offsets::UWorld::PersistentLevel);
-            return reinterpret_cast<ULevel*>(addr);
-        }
-
-        TArray<ULevel*> Levels()
-        {
-            auto base = reinterpret_cast<uintptr_t>(Cache::GWorld);
-            auto addr = read<uintptr_t>(base + Offsets::UWorld::Level);
-            return *reinterpret_cast<TArray<ULevel*>*>(addr);
-        }
-
-    };
 
     inline UWorld* World;
 
-   
-    class ULevel
-    {
-    public:
-        TArray<AActor*> GetActors() const
-        {
-            return m_Actors;
-        }
 
-    private:
-        char __pad0xA0[0xA0];
-        TArray<AActor*> m_Actors;
-    };
 
 
     class AGameState
@@ -669,30 +746,7 @@ namespace SDK
     };
 
 
-    class AActor
-    {
-    public:
-        USceneComponent* RootComponent()
-        {
-            auto base = reinterpret_cast<uintptr_t>(this);
-            auto addr = read<uintptr_t>(base + Offsets::AActor::RootComponent);
-            return reinterpret_cast<USceneComponent*>(addr);
-        }
 
-        uint32_t Index()
-        {
-            auto base = reinterpret_cast<uintptr_t>(this);
-            auto addr = read<uint32_t>(base + Offsets::AActor::ActorID);
-            return addr;
-        }
-
-        float CustomTimeDilation()
-        {
-            auto base = reinterpret_cast<uintptr_t>(this);
-            auto addr = read<float>(base + Offsets::AActor::CustomTimeDilation);
-            return addr;
-        }
-    };
     
 
     class APawn : public AActor
@@ -867,6 +921,9 @@ namespace SDK
     class AAthenaCharacter : public ACharacter
     {
     public:
+
+    private:
+        char _padding[0xc50];
     };
 
     class UWieldedItemComponent
@@ -878,6 +935,9 @@ namespace SDK
     class AAthenaPlayerCharacter : public AAthenaCharacter
     {
     public:
+
+    private:
+        char _padding[0x27e0];
 
     };
 
@@ -902,6 +962,8 @@ namespace SDK
     {
     public:
 
+    private:
+        char _ppadding[0x1960];
     };
 
 
@@ -950,3 +1012,46 @@ namespace SDK
 
 }
 
+typedef struct _EntityShips
+{
+    SDK::AActor* ActorPawn;   // Actor pointer
+    SDK::USceneComponent* ActorRoot;   // Root component
+    int ActorId;          
+    std::string ActorClass;
+} EntityShips;
+
+inline std::vector<EntityShips> Ships;
+
+
+
+typedef struct _EntityPlayers
+{
+    SDK::AActor* ActorPawn;   // Actor pointer
+    SDK::USceneComponent* ActorRoot;   // Root component
+    int ActorId;          
+    std::string ActorClass; 
+} EntityPlayers;
+
+inline std::vector<EntityPlayers> Players;
+
+
+typedef struct _EntityWorldEvents
+{
+    SDK::AActor* ActorPawn;   // Actor pointer
+    SDK::USceneComponent* ActorRoot;   // Root component
+    int ActorId;
+    std::string ActorClass;
+} EntityWorldEvents;
+
+inline std::vector<EntityWorldEvents> WorldEvents;
+
+
+typedef struct _EntityWorld
+{
+    SDK::AActor* ActorPawn;   // Actor pointer
+    SDK::USceneComponent* ActorRoot;   // Root component
+    int ActorId;
+    std::string ActorClass;
+} EntityWorld;
+
+inline std::vector<EntityWorld> World;
