@@ -22,3 +22,5 @@ namespace config {
 		inline bool KeyboardMode = true; //true = AZERTY, false = QWERTY
 	}
 }
+
+static bool prevAirControl = false;

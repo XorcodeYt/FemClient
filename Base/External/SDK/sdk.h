@@ -28,7 +28,7 @@ inline _CDriver* CDriver;
 
 namespace Offsets
 {
-    inline bool useXbx = false; //idk if we ll keep that its shitty as hell
+    inline bool useXbx = true; //idk if we ll keep that its shitty as hell
 
     static const uintptr_t SteamGWorld = 0x8dc7250;
     static const uintptr_t SteamGNames = 0x8ceb3d8;
@@ -248,21 +248,11 @@ namespace Offsets
 
     struct UCharacterMovementComponent {
         static const uintptr_t NetMoveDelta = 0x260;
-        static const uintptr_t MovementMode = 0x1D0;
+        static const uintptr_t MovementMode = 0x188;
         static const uintptr_t Velocity = 0xdc;
     };
 
-    enum EMovementMode
-    {
-        MOVE_None = 0,  // Aucun mouvement
-        MOVE_Walking = 1,  // Marche/Course
-        MOVE_NavWalking = 2,  // Navigation walking
-        MOVE_Falling = 3,  // Chute/En l'air
-        MOVE_Swimming = 4,  // Nage
-        MOVE_Flying = 5,  // Vol
-        MOVE_Custom = 6,  // Mode personnalis�
-        MOVE_MAX = 7   // Nombre total de modes
-    };
+
 
     struct UAthenaCharacterMovementComponent {
         static const uintptr_t SwimParams = 0x590;
@@ -348,7 +338,20 @@ namespace Offsets
     };
 }
 
-
+namespace Enums
+{
+    enum EMovementMode
+    {
+        MOVE_None = 0,  // Aucun mouvement
+        MOVE_Walking = 1,  // Marche/Course
+        MOVE_NavWalking = 2,  // Navigation walking
+        MOVE_Falling = 3,  // Chute/En l'air
+        MOVE_Swimming = 4,  // Nage
+        MOVE_Flying = 5,  // Vol
+        MOVE_Custom = 6,  // Mode personnalis�
+        MOVE_MAX = 7   // Nombre total de modes
+    };
+}
 
 struct FQuat
 {
@@ -786,11 +789,20 @@ namespace SDK
     };
 
 
-
     class UCharacterMovementComponent
     {
-
+    public:
+        uint8_t MovementMode()
+        {
+            auto base = reinterpret_cast<uintptr_t>(this);
+          //  std::cout << base << std::endl; // now gives a value
+            auto addr = read<uint8_t>(base + Offsets::UCharacterMovementComponent::MovementMode);
+            return addr;
+        }
     };
+
+
+
     class ACharacter : public APawn
     {
     public:
@@ -798,11 +810,10 @@ namespace SDK
         {
             auto base = reinterpret_cast<uintptr_t>(this);
             auto addr = read<uintptr_t>(base + Offsets::ACharacter::CharacterMovement);
+         //   std::cout << "MoveComp addr: " << std::hex << addr << std::endl;
             return reinterpret_cast<UCharacterMovementComponent*>(addr);
         }
     };
-
-
 
 
     class AController : public AActor

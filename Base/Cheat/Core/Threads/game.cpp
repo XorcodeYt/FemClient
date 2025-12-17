@@ -64,12 +64,12 @@ void GameThreads::GameEngine::Tick()
 		//std::cout << "CameraCache Pointer -> " << Cache::CameraCache << std::endl;
 
 		uintptr_t GameState = read<uintptr_t>(reinterpret_cast<uintptr_t>(Cache::GameState));
-		uintptr_t ShipService = GameState + Offsets::AthenaGameState::ShipService;
+		//uintptr_t ShipService = GameState + Offsets::AthenaGameState::ShipService;
 
-		if (!SDK::UClass->IsPointerValid(ShipService)) {
-			std::cout << "ShipService pointer invalid, skipping iteration" << std::endl;
-			continue;
-		}
+		//if (!SDK::UClass->IsPointerValid(ShipService)) {
+		////	std::cout << "ShipService pointer invalid, skipping iteration" << std::endl;
+		//	continue;
+		//}
 
 		Cache::RawActors.clear();
 		Cache::Players.clear();
@@ -78,9 +78,9 @@ void GameThreads::GameEngine::Tick()
 		SDK::ULevel* level = Cache::GWorld->Levels();  // Get reference
 		int levelcount = Cache::GWorld->LevelsCount();  // Get reference
 
-		std::cout << "[DEBUG] Levels count: " << levelcount << std::endl;
+	//	std::cout << "[DEBUG] Levels count: " << levelcount << std::endl;
 
-		for (int i = 0; i < levelcount; ++i) { //not Levels.Length() because 2 is more that enought for now (remember if we not find smt that can be the cause)
+		for (int i = 0; i < 2; ++i) { //not Levels.Length() because 2 is more that enought for now (remember if we not find smt that can be the cause)
 
 			SDK::ULevel* Level = level->GetById(i);
 
@@ -122,47 +122,52 @@ void GameThreads::GameEngine::Tick()
 
 
 
-		if (config::Exploit::AirControl) {
+		//if (config::Exploit::AirControl) {
 
-			uint8_t movement = read<uint8_t>(reinterpret_cast<uintptr_t>(reinterpret_cast<SDK::AAthenaPlayerCharacter*>(Cache::AcknoledgedPawn)->CharacterMovement()) + Offsets::UCharacterMovementComponent::MovementMode);
+		//	auto Pawn = reinterpret_cast<SDK::AAthenaPlayerCharacter*>(Cache::AcknoledgedPawn);
 
-			if (movement == 3) //falling
-			{
+		//	auto MoveComp = Pawn->CharacterMovement();
 
-				FRotator playerRot = Cache::PlayerController->ControlRotation();
+		//	auto Mode = MoveComp->MovementMode();
+		//	std::cout << (int)Mode << std::endl;
 
-				Vector3 forward, right;
+		//	if (Mode == Enums::EMovementMode::MOVE_Falling) //falling
+		//	{
 
-				float radYaw = playerRot.Yaw * (PI / 180.0f);
+		//		FRotator playerRot = Cache::PlayerController->ControlRotation();
 
-				forward.x = cosf(radYaw);
-				forward.y = sinf(radYaw);
-				forward.z = 0.f;
+		//		Vector3 forward, right;
 
-				right.x = -sinf(radYaw);
-				right.y = cosf(radYaw);
-				right.z = 0.f;
+		//		float radYaw = playerRot.Yaw * (PI / 180.0f);
 
-				Vector3 input{ 0.f, 0.f, 0.f };
+		//		forward.x = cosf(radYaw);
+		//		forward.y = sinf(radYaw);
+		//		forward.z = 0.f;
 
-				if (GetAsyncKeyState(config::Settings::KeyboardMode ? 'Z' : 'W') & 0x8000) { input.x += forward.x; input.y += forward.y; input.z += forward.z; }
-				if (GetAsyncKeyState('S') & 0x8000) { input.x -= forward.x; input.y -= forward.y; input.z -= forward.z; }
-				if (GetAsyncKeyState(config::Settings::KeyboardMode ? 'Q' : 'A') & 0x8000) { input.x -= right.x;   input.y -= right.y;   input.z -= right.z; }
-				if (GetAsyncKeyState('D') & 0x8000) { input.x += right.x;   input.y += right.y;   input.z += right.z; }
+		//		right.x = -sinf(radYaw);
+		//		right.y = cosf(radYaw);
+		//		right.z = 0.f;
 
-				float len = sqrtf(input.x * input.x + input.y * input.y + input.z * input.z);
-				if (len > 0.f) {
-					input.x /= len;
-					input.y /= len;
-					input.z /= len;
-				}
-				else {
-					input = { 0.f, 0.f, 0.f };
-				}
+		//		Vector3 input{ 0.f, 0.f, 0.f };
 
-				reinterpret_cast<SDK::AAthenaPlayerCharacter*>(Cache::AcknoledgedPawn)->SetControlInputVector(input);
-			}
-		}
+		//		if (GetAsyncKeyState(config::Settings::KeyboardMode ? 'Z' : 'W') & 0x8000) { input.x += forward.x; input.y += forward.y; input.z += forward.z; }
+		//		if (GetAsyncKeyState('S') & 0x8000) { input.x -= forward.x; input.y -= forward.y; input.z -= forward.z; }
+		//		if (GetAsyncKeyState(config::Settings::KeyboardMode ? 'Q' : 'A') & 0x8000) { input.x -= right.x;   input.y -= right.y;   input.z -= right.z; }
+		//		if (GetAsyncKeyState('D') & 0x8000) { input.x += right.x;   input.y += right.y;   input.z += right.z; }
+
+		//		float len = sqrtf(input.x * input.x + input.y * input.y + input.z * input.z);
+		//		if (len > 0.f) {
+		//			input.x /= len;
+		//			input.y /= len;
+		//			input.z /= len;
+		//		}
+		//		else {
+		//			input = { 0.f, 0.f, 0.f };
+		//		}
+
+		//		reinterpret_cast<SDK::AAthenaPlayerCharacter*>(Cache::AcknoledgedPawn)->SetControlInputVector(input);
+		//	}
+		//}
 
 		std::this_thread::sleep_for(std::chrono::milliseconds(2));
 	}

@@ -1,6 +1,7 @@
 ﻿#include <vector>
 #include "menu.h"
 #include "../Features/CheatConfig.h"
+#include "../Features/Exploits/aircontrol.h"
 
 constexpr float TAB_WIDTH = 180.0f;
 constexpr float TAB_HEIGHT = 28.0f;
@@ -134,7 +135,17 @@ void RenderTabContent() {
         break;
 
     case 4:
-        ImGui::Checkbox("Enable Air Control", &config::Exploit::AirControl);
+
+        if (ImGui::Checkbox("Enable Air Control", &config::Exploit::AirControl))
+        {
+            // value changed
+            if (config::Exploit::AirControl && !prevAirControl)
+                AirControl::aircontrol->OnStart();
+            else if (!config::Exploit::AirControl && prevAirControl)
+                AirControl::aircontrol->OnStop();
+
+            prevAirControl = config::Exploit::AirControl;
+        }
         break;
 
     case 5:
