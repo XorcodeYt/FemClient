@@ -28,11 +28,9 @@ namespace Cache
 	inline SDK::FNameEntry* GNames;
 	inline uintptr_t GObjects;
 
-
 	inline SDK::UGameInstance* OwningGameInstance;
 	inline SDK::AGameState* GameState;
 	inline SDK::ULevel* Levels;
-
 
 	inline SDK::UPlayer* LocalPlayers;
 	inline SDK::APlayerController* PlayerController;
@@ -42,7 +40,6 @@ namespace Cache
 
 	inline SDK::APlayerCameraManager* CameraManager;
 	inline FCameraCacheEntry* CameraCache;
-
 
 	inline std::vector<SDK::AActor*> RawActors;
 	inline std::vector<SDK::AAthenaPlayerCharacter*> Players;

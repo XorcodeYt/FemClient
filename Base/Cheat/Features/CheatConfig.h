@@ -2,11 +2,12 @@
 
 namespace config {
 	namespace view {
-		inline bool FovEnabled = false;
-		inline float FovValue = 110.f;
+		inline bool FOVEnabled = false;
+		inline float FOVValue = 110.f;
 	}
 
 	namespace WeaponMods {
+		inline bool Enabled = false;
 		inline bool QuickSwap = false;
 		inline bool FastScope = false;
 		inline bool FastShoot = false;

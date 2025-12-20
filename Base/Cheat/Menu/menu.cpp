@@ -2,6 +2,13 @@
 #include "menu.h"
 #include "../Features/CheatConfig.h"
 #include "../Features/Exploits/aircontrol.h"
+#include "../Features/Misc/WeaponMods.h"
+#include "../Features/Exploits/FovChanger.h"
+
+#include <iostream>
+
+#define LOG(x) std::cout << "[AirControl] " << x << std::endl
+
 
 constexpr float TAB_WIDTH = 180.0f;
 constexpr float TAB_HEIGHT = 28.0f;
@@ -114,10 +121,24 @@ void RenderTabContent() {
     switch (menu::vars::selected_tab) {
 
     case 0:
-        ImGui::Checkbox("Enable Custom FOV", &config::view::FovEnabled);
-        ImGui::SliderFloat("FOV Value", &config::view::FovValue, 90.0f, 180.0f);
-        break;
+    {
+        static bool prevFOV = false;
 
+        if (ImGui::Checkbox("Enable Custom Fov", &config::view::FOVEnabled))
+        {
+            if (config::view::FOVEnabled && !prevFOV)
+                FOV::fov->OnStart();
+            else if (!config::view::FOVEnabled && prevFOV)
+                FOV::fov->OnStop();
+
+            prevFOV = config::view::FOVEnabled;
+        }
+
+        ImGui::BeginDisabled(!config::view::FOVEnabled);
+        ImGui::SliderFloat("FOV Value", &config::view::FOVValue, 90.0f, 180.0f);
+        ImGui::EndDisabled();
+        break;
+    }
     case 1:
         break;
 
@@ -125,27 +146,55 @@ void RenderTabContent() {
         break;
 
     case 3:
-        ImGui::Text("Warning tweaking these values could affect hit registeration");
+    {
+        ImGui::Text("Warning tweaking these values could affect hit registration");
+
+        static bool prevWeaponMods = false;
+
+        if (ImGui::Checkbox("Enable Weapon Mods", &config::WeaponMods::Enabled))
+        {
+            if (config::WeaponMods::Enabled && !prevWeaponMods)
+                WeaponMods::weaponmods->OnStart();
+            else if (!config::WeaponMods::Enabled && prevWeaponMods)
+                WeaponMods::weaponmods->OnStop();
+
+            prevWeaponMods = config::WeaponMods::Enabled;
+        }
+
+        ImGui::BeginDisabled(!config::WeaponMods::Enabled);
+
         ImGui::Checkbox("Enable Quick Swap", &config::WeaponMods::QuickSwap);
         ImGui::Checkbox("Enable Fast Scope", &config::WeaponMods::FastScope);
         ImGui::Checkbox("Enable Fast Shoot", &config::WeaponMods::FastShoot);
         ImGui::Checkbox("Enable Fast Zoom", &config::WeaponMods::FastZoom);
         ImGui::Checkbox("Enable Fast Reload", &config::WeaponMods::FastReload);
 
+        ImGui::EndDisabled();
+
         break;
+    }
 
     case 4:
 
         if (ImGui::Checkbox("Enable Air Control", &config::Exploit::AirControl))
         {
-            // value changed
-            if (config::Exploit::AirControl && !prevAirControl)
-                AirControl::aircontrol->OnStart();
-            else if (!config::Exploit::AirControl && prevAirControl)
-                AirControl::aircontrol->OnStop();
+            LOG("Checkbox clicked");
 
+            if (config::Exploit::AirControl && !prevAirControl)
+            {
+                LOG("Calling OnStart()");
+                AirControl::aircontrol->OnStart();
+            }
+            else if (!config::Exploit::AirControl && prevAirControl)
+            {
+                LOG("Calling OnStop()");
+                AirControl::aircontrol->OnStop();
+            }
+
+            LOG("Setting prevAirControl");
             prevAirControl = config::Exploit::AirControl;
         }
+
         break;
 
     case 5:

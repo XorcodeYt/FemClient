@@ -80,7 +80,6 @@ namespace Offsets
     struct ACharacter
     {
         static const uintptr_t CharacterMovement = 0x420;
-
     };
 
     struct UGameInstance
@@ -917,7 +916,7 @@ namespace SDK
             auto addr = read<uintptr_t>(base + Offsets::APlayerCameraManager::CameraCache);
             return reinterpret_cast<FCameraCacheEntry*>(addr);
         }
-        float GetDefaultFov()
+        float GetDefaultFOV()
         {
             return read<float>(reinterpret_cast<uintptr_t>(Cache::CameraManager) + Offsets::APlayerCameraManager::DefaultFOV + 0x4);
         }

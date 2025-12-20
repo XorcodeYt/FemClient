@@ -86,7 +86,7 @@ std::string SDK::FNameEntry::GetNameByIndex(uint32_t index)
 //	return read<FCameraCacheEntry>(Cache::CameraManager + Offsets::APlayerCameraManager::CameraCache);
 //}
 //
-//float SDK::APlayerCameraManager::GetDefaultFov()
+//float SDK::APlayerCameraManager::GetDefaultFOV()
 //{
 //	return read<float>(Cache::CameraManager + Offsets::APlayerCameraManager::DefaultFOV);
 //}

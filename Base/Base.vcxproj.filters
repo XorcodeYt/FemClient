@@ -69,6 +69,15 @@
     <ClCompile Include="Cheat\Features\Exploits\aircontrol.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="Cheat\Features\Exploits\FovChanger.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="Cheat\Features\Exploits\AntiAFK.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="Cheat\Features\Misc\WeaponMods.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="External\curl\Inc\curl.h">
@@ -200,10 +209,16 @@
     <ClInclude Include="Cheat\Features\Exploits\aircontrol.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="Cheat\Features\Exploits\FoVChanger.h">
+    <ClInclude Include="Cheat\Features\Exploits\FovChanger.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="Cheat\Features\Visuals\ships.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="Cheat\Features\Exploits\AntiAFK.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="Cheat\Features\Misc\WeaponMods.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
