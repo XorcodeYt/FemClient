@@ -28,20 +28,19 @@ inline _CDriver* CDriver;
 
 namespace Offsets
 {
-    inline bool useXbx = true; //idk if we ll keep that its shitty as hell
+    inline bool useXbx = false; //idk if we ll keep that its shitty as hell
 
-    static const uintptr_t SteamGWorld = 0x8dc7250;
-    static const uintptr_t SteamGNames = 0x8ceb3d8;
-    static const uintptr_t SteamGObjects = 0x8cef560 - 0x8;
+    static const uintptr_t SteamGWorld = 0x8DC7290;
+    static const uintptr_t SteamGNames = 0x8CEB418;
+    static const uintptr_t SteamGObjects = 0x8CEF5A0 - 0x8;
 
-    static const uintptr_t XbxGWorld = 0x887E4F0;
-    static const uintptr_t XbxGNames = 0x87A2628;
-    static const uintptr_t XbxGObjects = 0x87A6790 - 0x8;
+    static const uintptr_t XbxGWorld = 0x887F570;
+    static const uintptr_t XbxGNames = 0x87A36A8;
+    static const uintptr_t XbxGObjects = 0x87A7810 - 0x8;
 
     static const uintptr_t ComponentToWorld = 0x140;
     static const uintptr_t BoneArray = 0x5C8;
     static const uintptr_t BoneArrayCache = 0x5D8;
-
 
     struct UWorld
     {
@@ -80,6 +79,7 @@ namespace Offsets
     struct ACharacter
     {
         static const uintptr_t CharacterMovement = 0x420;
+        static const uintptr_t Mesh = 0x418;
     };
 
     struct UGameInstance
@@ -800,8 +800,6 @@ namespace SDK
         }
     };
 
-
-
     class ACharacter : public APawn
     {
     public:
@@ -809,7 +807,6 @@ namespace SDK
         {
             auto base = reinterpret_cast<uintptr_t>(this);
             auto addr = read<uintptr_t>(base + Offsets::ACharacter::CharacterMovement);
-         //   std::cout << "MoveComp addr: " << std::hex << addr << std::endl;
             return reinterpret_cast<UCharacterMovementComponent*>(addr);
         }
     };
@@ -860,14 +857,14 @@ namespace SDK
     class USceneComponent
     {
     public:
-        Vector3 RelativeLocation()
+        Vector3 WorldLocation()
         {
             auto base = reinterpret_cast<uintptr_t>(Cache::RootComponent);
             auto addr = read<Vector3>(base + Offsets::USceneComponent::WorldLocation);
             return addr;
         }
 
-        Vector3 RelativeRotation()
+        Vector3 WorldRotation()
         {
             auto base = reinterpret_cast<uintptr_t>(Cache::RootComponent);
             auto addr = read<Vector3>(base + Offsets::USceneComponent::WorldRotation);

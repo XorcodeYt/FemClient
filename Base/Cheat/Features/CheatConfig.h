@@ -17,11 +17,15 @@ namespace config {
 
 	namespace Exploit {
 		inline bool AirControl = false;
+		inline bool AntiAFK = false;
+	}
+
+	namespace Visuals {
+		inline bool PlayerESP = false;
+		inline bool Box = false;
 	}
 
 	namespace Settings {
 		inline bool KeyboardMode = true; //true = AZERTY, false = QWERTY
 	}
 }
-
-static bool prevAirControl = false;

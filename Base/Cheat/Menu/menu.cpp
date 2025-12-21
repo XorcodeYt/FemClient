@@ -1,9 +1,7 @@
 ﻿#include <vector>
 #include "menu.h"
 #include "../Features/CheatConfig.h"
-#include "../Features/Exploits/aircontrol.h"
-#include "../Features/Misc/WeaponMods.h"
-#include "../Features/Exploits/FovChanger.h"
+#include "../Features/Features.h"
 
 #include <iostream>
 
@@ -140,8 +138,23 @@ void RenderTabContent() {
         break;
     }
     case 1:
-        break;
+    {
+        static bool prevPlayerEsp = false;
 
+        if (ImGui::Checkbox("Enable Player ESP", &config::Visuals::PlayerESP))
+        {
+            if (config::Visuals::PlayerESP && !prevPlayerEsp)
+                PlayerESP::playeresp->OnStart();
+            else if (!config::Visuals::PlayerESP && prevPlayerEsp)
+                PlayerESP::playeresp->OnStop();
+
+            prevPlayerEsp = config::Visuals::PlayerESP;
+        }
+        ImGui::BeginDisabled(!config::Visuals::PlayerESP);
+        ImGui::Checkbox("Enable 2D Box", &config::Visuals::Box);
+        ImGui::EndDisabled();
+        break;
+    }
     case 2:
         break;
 
@@ -175,27 +188,41 @@ void RenderTabContent() {
     }
 
     case 4:
+    {
+        static bool prevAirControl = false;
 
         if (ImGui::Checkbox("Enable Air Control", &config::Exploit::AirControl))
         {
-            LOG("Checkbox clicked");
-
             if (config::Exploit::AirControl && !prevAirControl)
             {
-                LOG("Calling OnStart()");
                 AirControl::aircontrol->OnStart();
             }
             else if (!config::Exploit::AirControl && prevAirControl)
             {
-                LOG("Calling OnStop()");
                 AirControl::aircontrol->OnStop();
             }
 
-            LOG("Setting prevAirControl");
             prevAirControl = config::Exploit::AirControl;
         }
 
+        static bool prevAntiAFK = false;
+
+        if (ImGui::Checkbox("Enable Anti AFK Kick", &config::Exploit::AntiAFK))
+        {
+            if (config::Exploit::AntiAFK && !prevAntiAFK)
+            {
+                AntiAFK::antiafk->OnStart();
+            }
+            else if (!config::Exploit::AntiAFK && prevAntiAFK)
+            {
+                AntiAFK::antiafk->OnStop();
+            }
+
+            prevAntiAFK = config::Exploit::AntiAFK;
+        }
+
         break;
+    }
 
     case 5:
         break;

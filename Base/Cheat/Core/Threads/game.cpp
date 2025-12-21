@@ -33,6 +33,7 @@ void GameThreads::GameEngine::Tick()
 			!SDK::UClass->IsPointerValid(reinterpret_cast<uintptr_t>(Cache::GNames))) {
 			continue;
 		}
+
 		//std::cout << "GWorld Pointer -> " << Cache::GWorld << std::endl;
 		//std::cout << "GNames Pointer -> " << Cache::GNames << std::endl;
 
