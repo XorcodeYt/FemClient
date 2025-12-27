@@ -6,6 +6,8 @@
 #include <thread>
 #include <chrono>
 #include <iostream>
+#include <unordered_map>
+#include <unordered_set>
 
 
 
@@ -16,7 +18,10 @@ namespace GameThreads
 	{
 	public:
 		void OnStart();
+
+	private:
 		static void Tick();
+		static void WorldLevel();
 	};
 
 	inline GameEngine* GEngine;

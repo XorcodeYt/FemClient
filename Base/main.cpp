@@ -8,10 +8,13 @@ int main()
 {
 
 	_tslog->log("WARN", "Attempting To Init Driver!");
+
+	if (!CDriver->IsDeviceAlive())
+		_tslog->log("FAILED", "Device Not Found!");
 	
 	if (!CDriver->CDriver())
 	{
-		_tslog->log("FAIL", "Driver Failed To Load!");
+		_tslog->log("FAILED", "Driver Failed To Load!");
 		exit(0);
 	}
 
@@ -25,7 +28,7 @@ int main()
 	_tslog->log("WARN", "Attempting To Init Overlay!");
 
 	if (!overlay->Init())
-		_tslog->log("FAIL", "Overlay Failed To Load!");
+		_tslog->log("FAILED", "Overlay Failed To Load!");
 		exit(0);
 
 	_tslog->log("SUCCESS", "Overlay Inited!");

@@ -19,10 +19,17 @@ void GameThreads::GameEngine::OnStart()
 
 	std::thread CachedEvent(Tick);
 	CachedEvent.detach();
+
+	std::thread Levels(WorldLevel);
+	Levels.detach();
 }
 
 void GameThreads::GameEngine::Tick()
 {
+
+	extern std::mutex ships_mutex;
+
+
 	while (true)
 	{
 		Cache::GWorld = SDK::AthenaGameViewportClient->GetGWorldLocation();
@@ -72,48 +79,69 @@ void GameThreads::GameEngine::Tick()
 		//	continue;
 		//}
 
-		Cache::RawActors.clear();
-		Cache::Players.clear();
-		Cache::Ships.clear();
+		std::this_thread::sleep_for(std::chrono::milliseconds(10));
+	}
+}
+void GameThreads::GameEngine::WorldLevel()
+{
+	static std::unordered_map<int, std::string> NameCache;
+	static std::unordered_set<uintptr_t> SeenActors;
+	int tickCounter = 0;                
+	const int resetEvery = 1000;   
 
-		SDK::ULevel* level = Cache::GWorld->Levels();  // Get reference
-		int levelcount = Cache::GWorld->LevelsCount();  // Get reference
+	while (true)
+	{
+		TArray<SDK::ULevel*> levels = Cache::GWorld->Levels();
 
-	//	std::cout << "[DEBUG] Levels count: " << levelcount << std::endl;
+		for (int i = 0; i < 2; ++i)
+		{
+			SDK::ULevel* level = levels.GetById(i);
+			if (!level) continue;
 
-		for (int i = 0; i < 2; ++i) { //not Levels.Length() because 2 is more that enought for now (remember if we not find smt that can be the cause)
+			TArray<SDK::AActor*> actors = level->GetActors();
 
-			SDK::ULevel* Level = level->GetById(i);
+			for (int j = 0; j < actors.Length(); ++j)
+			{
+				SDK::AActor* actorPtr = actors.GetById(j);
+				if (!actorPtr) continue;
 
-			SDK::AActor* Actors = Level->GetActors(); 
-			int Count = Level->GetActorsCount(); 
+				uintptr_t actorAddr = reinterpret_cast<uintptr_t>(actorPtr);
 
-			for (int j = 0; j < Count; ++j) {
+				if (SeenActors.contains(actorAddr))
+					continue;
 
-				SDK::AActor* ActorPtr = Actors->GetById(j);
-				if (!ActorPtr) continue;  
+				SeenActors.insert(actorAddr);
 
-				Cache::RawActors.push_back(ActorPtr);
-				uintptr_t Actor = reinterpret_cast<uintptr_t>(ActorPtr);
+				int index = actorPtr->Index();
 
-				int index = read<int>(Actor + 0x24);
-			
-				std::string name = Cache::GNames->GetNameByIndex(index);
+				auto it = NameCache.find(index);
+				if (it == NameCache.end())
+					it = NameCache.emplace(index, Cache::GNames->GetNameByIndex(index)).first;
 
-				if (name.find("BP_PlayerPirate_C") != std::string::npos) {
-					auto player = reinterpret_cast<SDK::AAthenaPlayerCharacter*>(ActorPtr);
-					Cache::Players.push_back(player);
-				}
+				const std::string& name = it->second;
 
-				if (name.find("BP_SmallShipTemplate_C") != std::string::npos || name.find("BP_MediumShipTemplate_C") != std::string::npos ||
-					name.find("BP_LargeShipTemplate_C") != std::string::npos || name.find("BP_SmallShipNetProxy_C") != std::string::npos ||
-					name.find("BP_MediumShipNetProxy_C") != std::string::npos || name.find("BP_LargeShipNetProxy_C") != std::string::npos) {
-					auto ship = reinterpret_cast<SDK::AShip*>(ActorPtr);
-					Cache::Ships.push_back(ship);
-				}
+				if (name.find("BP_PlayerPirate_C") != std::string::npos)
+					Players.push_back({ reinterpret_cast<SDK::AAthenaPlayerCharacter*>(actorPtr), name });
+				else if (
+					name.find("BP_SmallShipTemplate_C") != std::string::npos ||
+					name.find("BP_MediumShipTemplate_C") != std::string::npos ||
+					name.find("BP_LargeShipTemplate_C") != std::string::npos ||
+					name.find("BP_SmallShipNetProxy_C") != std::string::npos ||
+					name.find("BP_MediumShipNetProxy_C") != std::string::npos ||
+					name.find("BP_LargeShipNetProxy_C") != std::string::npos)
+					Ships.push_back({ reinterpret_cast<SDK::AShip*>(actorPtr), name });
+				else if (name.find("BP_Storm") != std::string::npos)
+					Storm.push_back({ reinterpret_cast<SDK::AStorm*>(actorPtr), name });
 			}
 		}
 
-		std::this_thread::sleep_for(std::chrono::milliseconds(2));
+		tickCounter++;
+		if (tickCounter >= resetEvery)
+		{
+			SeenActors.clear();
+			tickCounter = 0;
+		}
+
+		std::this_thread::sleep_for(std::chrono::milliseconds(5));
 	}
 }

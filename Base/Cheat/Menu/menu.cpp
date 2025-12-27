@@ -153,6 +153,36 @@ void RenderTabContent() {
         ImGui::BeginDisabled(!config::Visuals::PlayerESP);
         ImGui::Checkbox("Enable 2D Box", &config::Visuals::Box);
         ImGui::EndDisabled();
+
+        static bool prevShipEsp = false;
+
+       
+        if (ImGui::Checkbox("Enable Ship", &config::Visuals::ShipESP))
+        {
+            if (config::Visuals::ShipESP && !prevShipEsp)
+                ShipESP::shipesp->OnStart();
+            else if (!config::Visuals::ShipESP && prevShipEsp)
+                ShipESP::shipesp->OnStop(); 
+
+            prevShipEsp = config::Visuals::ShipESP;
+        }
+
+
+
+        static bool prevStormEsp = false;
+
+
+        if (ImGui::Checkbox("Enable Storm", &config::Visuals::StormESP))
+        {
+            if (config::Visuals::StormESP && !prevStormEsp)
+                StormESP::stormesp->OnStart();
+            else if (!config::Visuals::StormESP && prevStormEsp)
+                StormESP::stormesp->OnStop();
+
+            prevStormEsp = config::Visuals::StormESP;
+        }
+
+
         break;
     }
     case 2:

@@ -18,7 +18,7 @@ namespace WeaponMods
 		void UpdateCachedVars();
 
 	private:
-
+		SDK::AAthenaPlayerCharacter* player;
 		std::thread worker;
 		std::atomic<bool> running{ false };
 	};

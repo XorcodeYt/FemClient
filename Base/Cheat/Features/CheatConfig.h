@@ -22,6 +22,8 @@ namespace config {
 
 	namespace Visuals {
 		inline bool PlayerESP = false;
+		inline bool StormESP = false;
+		inline bool ShipESP = false;
 		inline bool Box = false;
 	}
 

@@ -1,5 +1,6 @@
 #include "overlay.h"
-
+#include "../Features/CheatConfig.h"
+#include "../Features/Features.h"
 
 bool Overlay::Init()
 {
@@ -170,7 +171,24 @@ void Overlay::GlobalRender()
 		ImGui::NewFrame();
 
 		menu::RenderMenu();
+		if (config::Visuals::ShipESP)
+			ShipESP::shipesp->Render();
 
+		if (config::Visuals::PlayerESP)
+			PlayerESP::playeresp->Render();
+
+
+		if (config::Visuals::StormESP)
+			StormESP::stormesp->Render();
+
+
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 5.f); // Round borders
+		ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(43.f / 255.f, 43.f / 255.f, 43.f / 255.f, 100.f / 255.f)); // Background color
+		ImGui::RenderNotifications(); // <-- Here we render all notifications
+		ImGui::PopStyleVar(1); // Don't forget to Pop()
+
+
+		ImGui::PopStyleColor(1);
 		ImGui::EndFrame();
 		DirectX9Interface::pDevice->SetRenderState(D3DRS_ZENABLE, false);
 		DirectX9Interface::pDevice->SetRenderState(D3DRS_ALPHABLENDENABLE, false);

@@ -28,7 +28,7 @@ inline _CDriver* CDriver;
 
 namespace Offsets
 {
-    inline bool useXbx = false; //idk if we ll keep that its shitty as hell
+    inline bool useXbx = true; //idk if we ll keep that its shitty as hell
 
     static const uintptr_t SteamGWorld = 0x8DC7290;
     static const uintptr_t SteamGNames = 0x8CEB418;
@@ -61,7 +61,7 @@ namespace Offsets
         static const uintptr_t Children = 0x150;
         static const uintptr_t CustomTimeDilation = 0x78;
         static const uintptr_t ReplicatedMovement = 0x90;
-        static const uintptr_t ActorID = 0x90;
+        static const uintptr_t ActorID = 0x24;
     };
 
     struct FRepMovement {
@@ -335,6 +335,33 @@ namespace Offsets
         static constexpr uintptr_t Players = 0x20;
         static constexpr uintptr_t CrewSessionTemplate = 0x30;
     };
+
+    struct UChildActorComponent
+    {
+        static constexpr uintptr_t ChildActor = 0x2d8;
+
+    };
+
+    struct AShip
+    {
+        static constexpr uintptr_t ShipMovementProxyComponent = 0x638;
+        static constexpr uintptr_t OnboardCharacterTrackerComponent = 0x7e8;
+    };
+
+    struct UOnboardCharacterTrackerComponent
+    {
+        static constexpr uintptr_t OnboardCharacters = 0x170;
+    };
+
+    struct AShipMovementProxy
+    {
+        static constexpr uintptr_t ShipMovement = 0x3b0;
+    };
+    struct AHullDamage
+    {
+        static constexpr uintptr_t DamageZones = 0x440;
+        static constexpr uintptr_t ActiveHullDamageZones = 0x450;
+    };
 }
 
 namespace Enums
@@ -444,65 +471,70 @@ template<class T>
 class TArray
 {
 public:
-    int Length() const
+    uint64_t Base;
+
+    int Length() const { return read<int>(Base + 0x8); }
+    int Max()    const { return read<int>(Base + 0xC); }
+    uint64_t Data() const { return read<uint64_t>(Base); }
+
+    T GetById(int i) const
     {
-        return m_nCount;
+        return read<T>(Data() + i * sizeof(T));
     }
+};
+
+#define MAX_STRING_LENGTH 64
+
+struct FString
+{
+    uint64_t Base;
 
     bool IsValid() const
     {
-        if (m_nCount > m_nMax)
-            return false;
-        if (!m_Data)
-            return false;
-        return true;
+        int count = read<int>(Base + 0x8);
+        uint64_t data = read<uint64_t>(Base);
+        return data && count > 0 && count < MAX_STRING_LENGTH;
     }
 
-    uint64_t GetAddress() const
-    {
-        return m_Data;
-    }
-
-    T GetById(int i)
-    {
-        return read<T>(m_Data + i * sizeof(T));
-    }
-
-protected:
-    uint64_t m_Data;
-    uint32_t m_nCount;
-    uint32_t m_nMax;
-};
-
-
-
-#define MAX_STRING_LENGTH 64
-struct FString : private TArray<wchar_t>
-{
     std::wstring ToWString() const
     {
-        if (!IsValid() || m_nCount <= 0)
+        if (!IsValid())
             return L"";
 
-        wchar_t* buffer = new wchar_t[m_nCount + 1];
-        memset(buffer, 0, (m_nCount + 1) * sizeof(wchar_t));
+        int count = read<int>(Base + 0x8);
+        uint64_t data = read<uint64_t>(Base);
 
-        driver::read_physical_memory((PVOID)m_Data, buffer, m_nCount * sizeof(wchar_t));
+        std::wstring result;
+        result.resize(count);
 
-        std::wstring result(buffer);
-        delete[] buffer;
+        driver::read_physical_memory(
+            (PVOID)data,
+            result.data(),
+            count * sizeof(wchar_t)
+        );
+
         return result;
     }
 
     std::string ToString() const
     {
-        std::wstring ws = ToWString();
+        auto ws = ToWString();
+        if (ws.empty()) return {};
 
-        int size_needed = WideCharToMultiByte(CP_UTF8, 0, ws.c_str(), (int)ws.size(), NULL, 0, NULL, NULL);
-        std::string str(size_needed, 0);
-        WideCharToMultiByte(CP_UTF8, 0, ws.c_str(), (int)ws.size(), &str[0], size_needed, NULL, NULL);
+        int size = WideCharToMultiByte(
+            CP_UTF8, 0,
+            ws.data(), (int)ws.size(),
+            nullptr, 0, nullptr, nullptr
+        );
 
-        return str;
+        std::string s(size, 0);
+        WideCharToMultiByte(
+            CP_UTF8, 0,
+            ws.data(), (int)ws.size(),
+            s.data(), size, nullptr, nullptr
+        );
+
+        return s;
     }
 };
 
@@ -510,30 +542,8 @@ struct FString : private TArray<wchar_t>
 
 
 
-
-
-struct FMinimalViewInfo
-{
-    Vector3 Location; // 0x0(0x0)
-    Vector3 Rotation; // 0xC(0xC)
-
-    char pad_4[0x10];
-    float FOV; // 0x18(0x18)
-
-    float DesiredFOV; // 0x1c(0x04)
-    float OrthoWidth; // 0x20(0x04)
-    float OrthoNearClipPlane; // 0x24(0x04)
-    float OrthoFarClipPlane; // 0x28(0x04)
-    float AspectRatio; // 0x2c(0x04)
-};
-
-
-struct FCameraCacheEntry
-{
-    float Timestamp; // 0x00(0x04)
-    char pad_4[0x10 - 0x04]; // 0x04(0x0c)
-    FMinimalViewInfo POV; // 0x10(0x10)
-};
+// ScriptStruct Engine.MinimalViewInfo
+// Size: 0x5a0 (Inherited: 0x00)
 
 
 namespace OutSDK
@@ -548,6 +558,98 @@ namespace OutSDK
 
 namespace SDK
 {
+
+
+    struct FRepMovement {
+        Vector3 LinearVelocity; // 0x00(0x0c)
+        Vector3 AngularVelocity; // 0x0c(0x0c)
+        Vector3 Location; // 0x18(0x0c)
+        Vector3 Rotation; // 0x24(0x0c)
+        char bSimulatedPhysicSleep : 1; // 0x30(0x01)
+        char bRepPhysics : 1; // 0x30(0x01)
+        char UnknownData_30_2 : 6; // 0x30(0x01)
+        char LocationQuantizationLevel; // 0x31(0x01)
+        char VelocityQuantizationLevel; // 0x32(0x01)
+        char RotationQuantizationLevel; // 0x33(0x01)
+        char UnknownData_34[0x4]; // 0x34(0x04)
+    };
+
+    // ScriptStruct Engine.NetTimeStampCalculator
+// Size: 0x70 (Inherited: 0x00)
+    struct FNetTimeStampCalculator {
+        char UnknownData_0[0x6a]; // 0x00(0x6a)
+        uint16_t TimesWrapped; // 0x6a(0x02)
+        uint16_t PackedTimeStamp; // 0x6c(0x02)
+        char UnknownData_6E[0x2]; // 0x6e(0x02)
+    };
+
+
+    // ScriptStruct Athena.ReplicatedShipMovement
+// Size: 0xa8 (Inherited: 0x00)
+    struct FReplicatedShipMovement {
+        FRepMovement Movement; // 0x00(0x38)
+        FNetTimeStampCalculator MovementTimestamp; // 0x38(0x70)
+    };
+
+
+
+
+    struct FMinimalViewInfo {
+        Vector3 Location; // 0x00(0x0c)
+        Vector3 Rotation; // 0x0c(0x0c)
+        char UnknownData_18[0x10]; // 0x18(0x10)
+        float FOV; // 0x28(0x04)
+        float OrthoWidth; // 0x2c(0x04)
+        float OrthoNearClipPlane; // 0x30(0x04)
+        float OrthoFarClipPlane; // 0x34(0x04)
+        float AspectRatio; // 0x38(0x04)
+        char bConstrainAspectRatio : 1; // 0x3c(0x01)
+        char bUseFieldOfViewForLOD : 1; // 0x3c(0x01)
+        char UnknownData_3C_2 : 6; // 0x3c(0x01)
+        char UnknownData_3D[0x3]; // 0x3d(0x03)
+        char ProjectionMode; // 0x40(0x01)
+        char UnknownData_41[0x3]; // 0x41(0x03)
+        float PostProcessBlendWeight; // 0x44(0x04)
+        char UnknownData_48[0x8]; // 0x48(0x08)
+    };
+
+
+    struct FCameraCacheEntry
+    {
+        float Timestamp; // 0x00(0x04)
+        char pad_4[0xc]; // 0x04(0x0c)
+        FMinimalViewInfo POV; // 0x10(0x10)
+    };
+
+    struct FRichCurveKey {
+        char InterpMode; // 0x00(0x01)
+        char TangentMode; // 0x01(0x01)
+        char TangentWeightMode; // 0x02(0x01)
+        char UnknownData_3[0x1]; // 0x03(0x01)
+        float Time; // 0x04(0x04)
+        float Value; // 0x08(0x04)
+        float ArriveTangent; // 0x0c(0x04)
+        float ArriveTangentWeight; // 0x10(0x04)
+        float LeaveTangent; // 0x14(0x04)
+        float LeaveTangentWeight; // 0x18(0x04)
+    };
+
+    struct FRichCurve {
+        char PreInfinityExtrap; // 0x58(0x01) 
+        char PostInfinityExtrap; // 0x59(0x01)
+        char UnknownData_5A[0x6]; // 0x5a(0x06)
+        TArray<FRichCurveKey> Keys; // 0x60(0x10)
+        float DefaultValue; // 0x70(0x04)
+        char UnknownData_74[0x4]; // 0x74(0x04)
+    };
+
+    struct UCurveFloat {
+        FRichCurve FloatCurve; // 0x30(0x78)
+        bool bIsEventCurve; // 0xa8(0x01)
+        char UnknownData_A9[0x7]; // 0xa9(0x07)
+
+        void GetFloatValue(); // Function Engine.CurveFloat.GetFloatValue // Final|Native|Public|BlueprintCallable|BlueprintPure|Const // @ game+0x35e46d0
+    };
 
 
 
@@ -587,19 +689,21 @@ namespace SDK
             return reinterpret_cast<ULevel*>(addr);
         }
 
-        ULevel* Levels() const
+        //ULevel* Levels() const
+        //{
+        //    uintptr_t base = reinterpret_cast<uintptr_t>(this);
+        //    uintptr_t arrayAddr = read<uintptr_t>(base + Offsets::UWorld::Level);
+        //    return reinterpret_cast<ULevel*>(arrayAddr);
+        //}
+
+        TArray<ULevel*> Levels()
         {
-            uintptr_t base = reinterpret_cast<uintptr_t>(this);
-            uintptr_t arrayAddr = read<uintptr_t>(base + Offsets::UWorld::Level);
-            return reinterpret_cast<ULevel*>(arrayAddr);
+            TArray<ULevel*> arr;
+            arr.Base = reinterpret_cast<uintptr_t>(this) + Offsets::UWorld::Level;
+            return arr;
         }
 
-        int LevelsCount() const
-        {
-            uintptr_t base = reinterpret_cast<uintptr_t>(this);
-            int arrayAddr = read<int>(base + Offsets::UWorld::Level + 0x8);
-            return arrayAddr;
-        }
+
     private:
         char padding[0x8A0 - sizeof(UObject)];  // 0x8A0 - 0x28 = 0x878
 
@@ -634,6 +738,15 @@ namespace SDK
             auto addr = read<float>(base + Offsets::AActor::CustomTimeDilation);
             return addr;
         }
+
+        FRepMovement* RepMovement()
+        {
+            static FRepMovement cache; // owned storage
+            auto base = reinterpret_cast<uintptr_t>(this);
+            cache = read<FRepMovement>(base + Offsets::AActor::ReplicatedMovement);
+            return &cache;
+        }
+
     private:
         char __padAActor[0x378];
     };
@@ -642,28 +755,14 @@ namespace SDK
     class ULevel : public UObject
     {
     public:
-        ULevel* GetById(int i)
+
+        TArray<AActor*> GetActors() const
         {
-            return reinterpret_cast<ULevel*>(read<uintptr_t>(reinterpret_cast<uintptr_t>(this) + i * sizeof(uintptr_t)));
+            TArray<AActor*> arr;
+            arr.Base = reinterpret_cast<uintptr_t>(this) + 0xA0;
+            return arr;
         }
 
-        AActor* GetActors() const
-        {
-            uintptr_t base = reinterpret_cast<uintptr_t>(this);
-            uintptr_t actorsAddr = read<uintptr_t>(base + 0xA0);  // TArray IS at this address
-
-            // Create and return TArray object
-            return reinterpret_cast<AActor*>(actorsAddr);
-        }
-
-        int GetActorsCount() const
-        {
-            uintptr_t base = reinterpret_cast<uintptr_t>(this);
-            int actorsAddr = read<int>(base + 0xA0 + 0x8);  // TArray IS at this address
-
-            // Create and return TArray object
-            return actorsAddr;
-        }
 
     private:
         // Just padding, NO m_Actors member!
@@ -756,21 +855,21 @@ namespace SDK
     public:
         APlayerState* PlayerState()
         {
-            auto base = reinterpret_cast<uintptr_t>(Cache::AcknoledgedPawn);
+            auto base = reinterpret_cast<uintptr_t>(this);
             auto addr = read<uintptr_t>(base + Offsets::APawn::PlayerState);
             return reinterpret_cast<APlayerState*>(addr);
         }
 
         Vector3 ControlInputVector()
         {
-            auto base = reinterpret_cast<uintptr_t>(Cache::AcknoledgedPawn);
+            auto base = reinterpret_cast<uintptr_t>(this);
             auto addr = read<Vector3>(base + Offsets::APawn::ControlInputVector);
             return (addr);
         }
 
         Vector3 SetControlInputVector(Vector3 New)
         {
-            auto base = reinterpret_cast<uintptr_t>(Cache::AcknoledgedPawn);
+            auto base = reinterpret_cast<uintptr_t>(this);
             auto addr = write<Vector3>(base + Offsets::APawn::ControlInputVector, New);
             return (addr);
         }
@@ -800,6 +899,18 @@ namespace SDK
         }
     };
 
+
+
+    class USkeletalMeshComponent
+    {
+    public:
+        Vector3 GetSocketLocation(uint64_t UMeshComponent, int32_t BoneIndex);
+
+    };
+
+
+
+    inline USkeletalMeshComponent* SkeletalMeshComponent;
     class ACharacter : public APawn
     {
     public:
@@ -808,6 +919,13 @@ namespace SDK
             auto base = reinterpret_cast<uintptr_t>(this);
             auto addr = read<uintptr_t>(base + Offsets::ACharacter::CharacterMovement);
             return reinterpret_cast<UCharacterMovementComponent*>(addr);
+        }
+
+        USkeletalMeshComponent* Mesh()
+        {
+            auto base = reinterpret_cast<uintptr_t>(this);
+            auto addr = read<uintptr_t>(base + Offsets::ACharacter::Mesh);
+            return reinterpret_cast<USkeletalMeshComponent*>(addr);
         }
     };
 
@@ -854,33 +972,33 @@ namespace SDK
 
 
 
-    class USceneComponent
+    class USceneComponent : public AActor
     {
     public:
         Vector3 WorldLocation()
         {
-            auto base = reinterpret_cast<uintptr_t>(Cache::RootComponent);
+            auto base = reinterpret_cast<uintptr_t>(this);
             auto addr = read<Vector3>(base + Offsets::USceneComponent::WorldLocation);
             return addr;
         }
 
         Vector3 WorldRotation()
         {
-            auto base = reinterpret_cast<uintptr_t>(Cache::RootComponent);
+            auto base = reinterpret_cast<uintptr_t>(this);
             auto addr = read<Vector3>(base + Offsets::USceneComponent::WorldRotation);
             return addr;
         }
 
         Vector3 Scale3D()
         {
-            auto base = reinterpret_cast<uintptr_t>(Cache::RootComponent);
+            auto base = reinterpret_cast<uintptr_t>(this);
             auto addr = read<Vector3>(base + Offsets::USceneComponent::Scale3D);
             return addr;
         }
 
         AActor* AttachParent()
         {
-            auto base = reinterpret_cast<uintptr_t>(Cache::RootComponent);
+            auto base = reinterpret_cast<uintptr_t>(this);
             auto addr = read<uintptr_t>(base + Offsets::USceneComponent::AttachParent);
             return reinterpret_cast<AActor*>(addr);
         }
@@ -891,14 +1009,14 @@ namespace SDK
     public:
         FString PlayerName()
         {
-            auto base = reinterpret_cast<uintptr_t>(Cache::PlayerState);
-            auto addr = read<FString>(base + Offsets::APlayerState::PlayerName);
+            FString addr;
+            addr.Base = reinterpret_cast<uintptr_t>(this) + Offsets::APlayerState::PlayerName;
             return addr;
         }
 
         int32_t PlayerId()
         {
-            auto base = reinterpret_cast<uintptr_t>(Cache::PlayerState);
+            auto base = reinterpret_cast<uintptr_t>(this);
             auto addr = read<int32_t>(base + Offsets::APlayerState::PlayerId);
             return addr;
         }
@@ -909,10 +1027,12 @@ namespace SDK
     public:
         FCameraCacheEntry* CameraCache()
         {
+            static FCameraCacheEntry cache; // owned storage
             auto base = reinterpret_cast<uintptr_t>(Cache::CameraManager);
-            auto addr = read<uintptr_t>(base + Offsets::APlayerCameraManager::CameraCache);
-            return reinterpret_cast<FCameraCacheEntry*>(addr);
+            cache = read<FCameraCacheEntry>(base + Offsets::APlayerCameraManager::CameraCache);
+            return &cache;
         }
+
         float GetDefaultFOV()
         {
             return read<float>(reinterpret_cast<uintptr_t>(Cache::CameraManager) + Offsets::APlayerCameraManager::DefaultFOV + 0x4);
@@ -925,19 +1045,203 @@ namespace SDK
 
     inline APlayerCameraManager* PlayerCameraManager;
 
+
+    class AShipMovementProxy : public AActor
+    {
+    public:
+        FReplicatedShipMovement ShipMovement() const
+        {
+            auto base = reinterpret_cast<uintptr_t>(this);
+            return read<FReplicatedShipMovement>(base + Offsets::AShipMovementProxy::ShipMovement);
+        }
+    };
+
+
+    class UChildActorComponent : public USceneComponent
+    {
+    public:
+        AActor* ChildActor()
+        {
+            auto base = reinterpret_cast<uintptr_t>(this);
+            auto addr = read<uintptr_t>(base + Offsets::UChildActorComponent::ChildActor);
+            return reinterpret_cast<AActor*>(addr);
+        }
+    };
+
+
+    struct FShipInternalWaterParams {
+        struct UCurveFloat* SloshinessCurve; // 0x00(0x08)
+        float MaxWaterAmount; // 0x08(0x04)
+        float MaxWaterHeight; // 0x0c(0x04)
+        float CorrectiveSpeed; // 0x10(0x04)
+        float MaxClientWaterError; // 0x14(0x04)
+        float WaterStartHeight; // 0x18(0x04)
+        float VisibleWaterLevelSpringAccel; // 0x1c(0x04)
+        float MinShowAmount; // 0x20(0x04)
+        float MaxTipAdjustmentDepth; // 0x24(0x04)
+        float MaxTipAdjustmentRoll; // 0x28(0x04)
+        float MinTipAdjustmentAmount; // 0x2c(0x04)
+        UCurveFloat* FillPercentageVSMaxRollAngleCurve; // 0x30(0x08)
+    };
+
+
+
+    // ScriptStruct Athena.WeaponProjectileParams
+// Size: 0xe0 (Inherited: 0x00)
+    struct FWeaponProjectileParams {
+        float Damage; // 0x00(0x04)
+        float DamageMultiplierAtMaximumRange; // 0x04(0x04)
+        float LifeTime; // 0x08(0x04)
+        float TrailFadeOutTime; // 0x0c(0x04)
+        float Velocity; // 0x10(0x04)
+        float TimeBeforeApplyingGravity; // 0x14(0x04)
+        float GravityFalloffTimeScalar; // 0x18(0x04)
+        float DownForceVelocityFractionPerSecond; // 0x1c(0x04)
+        float VelocityDampeningPerSecond; // 0x20(0x04)
+        FLinearColor Color; // 0x24(0x10)
+        float TrailWidth; // 0x34(0x04)
+        float EmissiveScaleDay; // 0x38(0x04)
+        float EmissiveScaleNight; // 0x3c(0x04)
+        float TrailStartRadius; // 0x40(0x04)
+        float TrailDistanceMultiplier; // 0x44(0x04)
+        struct UClass* ProjectileId; // 0x48(0x08)
+        char HealthChangeReason; // 0x50(0x01)
+        char UnknownData_51[0x3]; // 0x51(0x03)
+    };
+
+    // Size: 0x1c (Inherited: 0x00)
+    struct FProjectileShotParams {
+        int32_t InaccuracySeed; // 0x00(0x04)
+        float ProjectileDistributionMaxAngle; // 0x04(0x04)
+        int32_t NumberOfProjectiles; // 0x08(0x04)
+        float ProjectileMaximumRange; // 0x0c(0x04)
+        float ProjectileHitScanMaximumRange; // 0x10(0x04)
+        float ProjectileDamage; // 0x14(0x04)
+        float ProjectileDamageMultiplierAtMaximumRange; // 0x18(0x04)
+    };
+
+    // ScriptStruct Athena.ProjectileWeaponParameters
+// Size: 0x250 (Inherited: 0x00)
+    struct FProjectileWeaponParameters {
+        int32_t AmmoClipSize; // 0x00(0x04)
+        int32_t AmmoCostPerShot; // 0x04(0x04)
+        float ChargingDuration; // 0x08(0x04)
+        float EquipDuration; // 0x0c(0x04)
+        float IntoAimingDuration; // 0x10(0x04)
+        float RecoilDuration; // 0x14(0x04)
+        float ReloadDuration; // 0x18(0x04)
+        FProjectileShotParams HipFireProjectileShotParams; // 0x1c(0x1c)
+        FProjectileShotParams AimDownSightsProjectileShotParams; // 0x38(0x1c)
+        int32_t InaccuracySeed; // 0x54(0x04)
+        float ProjectileDistributionMaxAngle; // 0x58(0x04)
+        int32_t NumberOfProjectiles; // 0x5c(0x04)
+        float ProjectileMaximumRange; // 0x60(0x04)
+        float ProjectileHitScanMaximumRange; // 0x64(0x04)
+        float ProjectileDamage; // 0x68(0x04)
+        float ProjectileDamageMultiplierAtMaximumRange; // 0x6c(0x04)
+        struct UClass* DamagerType; // 0x70(0x08)
+        struct UClass* ProjectileId; // 0x78(0x08)
+        FWeaponProjectileParams AmmoParams; // 0x80(0xe0)
+        float InheritWielderVelocityMultiplier; // 0x160(0x04)
+        bool UsesHoming; // 0x164(0x01)
+        char UnknownData_165[0x3]; // 0x165(0x03)
+        float HomingDegreesPerSecond; // 0x168(0x04)
+        float HomingConeAngle; // 0x16c(0x04)
+        bool UsesScope; // 0x170(0x01)
+        char UnknownData_171[0x3]; // 0x171(0x03)
+        float ZoomedRecoilDurationIncrease; // 0x174(0x04)
+        float SecondsUntilZoomStarts; // 0x178(0x04)
+        float SecondsUntilPostStarts; // 0x17c(0x04)
+        float WeaponFiredAINoiseRange; // 0x180(0x04)
+        float MaximumRequestPositionDelta; // 0x184(0x04)
+        float MaximumRequestAngleDelta; // 0x188(0x04)
+        float TimeoutTolerance; // 0x18c(0x04)
+        float AimingMoveSpeedScalar; // 0x190(0x04)
+        char AimSensitivitySettingCategory; // 0x194(0x01)
+        char UnknownData_195[0x3]; // 0x195(0x03)
+        float InAimFOV; // 0x198(0x04)
+        float BlendSpeed; // 0x19c(0x04)
+    };
+
+    // ScriptStruct Engine.Vector_NetQuantize10
+// Size: 0x0c (Inherited: 0x0c)
+    struct FVector_NetQuantize10 : Vector3 {
+    };
+
+    // ScriptStruct Athena.CurrentHealthInfo
+    // Size: 0x18 (Inherited: 0x00)
+    struct FCurrentHealthInfo {
+        float Health; // 0x00(0x04)
+        char LastChangedReason; // 0x04(0x01)
+        char UnknownData_5[0x3]; // 0x05(0x03)
+        FVector_NetQuantize10 LastInstigatorLocation; // 0x08(0x0c)
+        uint32_t HealthChangeCount; // 0x14(0x04)
+    };
+
+    class AProjectileService : public AActor
+    {
+    public:
+        FProjectileWeaponParameters WeaponParameters()
+        {
+            auto base = reinterpret_cast<uintptr_t>(this);
+            return read<FProjectileWeaponParameters>(
+                base + Offsets::AProjectileWeapon::WeaponParameters
+            );
+        }
+    };
+
+
+
+    class UWieldedItemComponent : public USceneComponent
+    {
+    public:
+        AActor* CurrentlyWieldedItem()
+        {
+            auto base = reinterpret_cast<uintptr_t>(this);
+            auto addr = read<uintptr_t>(base + Offsets::UWieldedItemComponent::CurrentlyWieldedItem);
+            return reinterpret_cast<AActor*>(addr);
+        }
+    };
+
+
+    class UHealthComponent : AActor
+    {
+    public:
+        float MaxHealth()
+        {
+            return read<float>(reinterpret_cast<uintptr_t>(this) + Offsets::UHealthComponent::MaxHealth);
+        }
+
+        FCurrentHealthInfo CurrentHealthInfo()
+        {
+            auto base = reinterpret_cast<uintptr_t>(this);
+            return read<FCurrentHealthInfo>(
+                base + Offsets::UHealthComponent::CurrentHealthInfo
+            );
+        }
+    };
+
     class AAthenaCharacter : public ACharacter
     {
     public:
+        UWieldedItemComponent* WieldedItemComponent()
+        {
+            auto base = reinterpret_cast<uintptr_t>(this);
+            auto addr = read<uintptr_t>(base + Offsets::AAthenaCharacter::WieldedItemComponent);
+            return reinterpret_cast<UWieldedItemComponent*>(addr);
+        }
+
+        UHealthComponent* HealthComponent()
+        {
+            auto base = reinterpret_cast<uintptr_t>(this);
+            auto addr = read<uintptr_t>(base + Offsets::AAthenaCharacter::HealthComponent);
+            return reinterpret_cast<UHealthComponent*>(addr);
+        }
 
     private:
         char _padding[0xc50];
     };
 
-    class UWieldedItemComponent
-    {
-    public:
-
-    };
 
     class AAthenaPlayerCharacter : public AAthenaCharacter
     {
@@ -965,16 +1269,98 @@ namespace SDK
     public:
     };
 
+
+    class AShipInternalWater : public AActor
+    {
+    public:
+        FShipInternalWaterParams* InternalWaterParams()
+        {
+            static FShipInternalWaterParams cache;
+            auto base = reinterpret_cast<uintptr_t>(this);
+            cache = read<FShipInternalWaterParams>(base + 0x3b8);
+            return &cache;
+        }
+
+        float WaterAmount()
+        {
+            return read<float>(reinterpret_cast<uintptr_t>(this) + 0x3f4);
+        }
+    };
+
+
+    class ADamageZone
+    {
+    public:
+
+    };
+
+    class AHullDamage : public AActor
+    {
+    public:
+        AShipInternalWater* InternalWater()
+        {
+            auto base = reinterpret_cast<uintptr_t>(this);
+            auto addr = read<uintptr_t>(base + 0x438);
+            return reinterpret_cast<AShipInternalWater*>(addr);
+        }
+
+        TArray<ADamageZone*> DamageZones()
+        {
+            TArray<ADamageZone*> arr;
+            arr.Base = reinterpret_cast<uintptr_t>(this) + Offsets::AHullDamage::DamageZones;
+            return arr;
+        }
+
+        TArray<ADamageZone*> ActiveHullDamageZones()
+        {
+            TArray<ADamageZone*> arr;
+            arr.Base = reinterpret_cast<uintptr_t>(this) + Offsets::AHullDamage::ActiveHullDamageZones;
+            return arr;
+        }
+    };
+
+    class UOnboardCharacterTrackerComponent
+    {
+    public:
+        TArray<AActor*> OnboardCharacters()
+        {
+            TArray<AActor*> addr;
+            addr.Base = reinterpret_cast<uintptr_t>(this) + Offsets::UOnboardCharacterTrackerComponent::OnboardCharacters;
+            return addr;
+        }
+    };
+
     class AShip : public AActor
     {
     public:
+        UChildActorComponent* ShipMovementProxyComponent()
+        {
+            auto base = reinterpret_cast<uintptr_t>(this);
+            auto addr = read<uintptr_t>(base + Offsets::AShip::ShipMovementProxyComponent);
+            return reinterpret_cast<UChildActorComponent*>(addr);
+        }
+
+
+        AHullDamage* HullDamage()
+        {
+            auto base = reinterpret_cast<uintptr_t>(this);
+            auto addr = read<uintptr_t>(base + 0xfb0);
+            return reinterpret_cast<AHullDamage*>(addr);
+        }
+
+        UOnboardCharacterTrackerComponent* OnboardCharacterTrackerComponent()
+        {
+            auto base = reinterpret_cast<uintptr_t>(this);
+            auto addr = read<uintptr_t>(base + Offsets::AShip::OnboardCharacterTrackerComponent);
+            return reinterpret_cast<UOnboardCharacterTrackerComponent*>(addr);
+        }
 
     private:
         char _ppadding[0x1960];
     };
 
 
-    class AHullDamage : public AActor
+    class AStorm : public AActor
     {
     public:
 
@@ -989,6 +1375,65 @@ namespace SDK
         bool IsPointerValid(uintptr_t Address);
         bool IsVector3Valid(Vector3 Vector);
         bool IsFloatValid(float flt);
+
+        void PrintVec3(float x, float y, float z)
+        {
+            printf("X: %.2f | Y: %.2f | Z: %.2f\n", x, y, z);
+        }
+
+        std::string ItemBlueprintToName(std::string weaponName)
+        {
+            if (weaponName.starts_with("BP_wpn_flintlock_pistol"))
+                return "Flintlock";
+            else if (weaponName.starts_with("BP_wpn_blunderbuss"))
+                return "Blunderbuss";
+            else if (weaponName.starts_with("BP_wpn_sniper_rifle"))
+                return "Eye Of Reach";
+            else if (weaponName.starts_with("BP_wpn_cutlass"))
+                return "Cutlass";
+            else if (weaponName.starts_with("BP_wpn_dbl_barrel_pistol"))
+                return "Double Barrel Pistol";
+            else if (weaponName.starts_with("BP_wpn_throwing_knife"))
+                return "Throwing Knife";
+            else if (weaponName.starts_with("BP_wpn_harpoon_gun"))
+                return "Harpoon Gun";
+            else if (weaponName.starts_with("BP_wpn_blowpipe"))
+                return "Blowpipe";
+            else if (weaponName.starts_with("BP_gmp_compass"))
+                return "Compass";
+            else if (weaponName.starts_with("BP_tls_shovel"))
+                return "Shovel";
+            else if (weaponName.starts_with("BP_tls_bucket"))
+                return "Bucket";
+            else if (weaponName.starts_with("BP_tls_lantern"))
+                return "Lantern";
+            else if (weaponName.starts_with("BP_tls_speaking_trumpet"))
+                return "Trumpet";
+            else if (weaponName.starts_with("BP_tls_tankard"))
+                return "Grog!";
+            else if (weaponName.starts_with("BP_gmp_pocketwatch"))
+                return "Watch";
+            else if (weaponName.starts_with("BP_FishingRod"))
+                return "Fishing Rod";
+            else if (weaponName.starts_with("BP_Spyglass"))
+                return "Spy Glass";
+            else if (weaponName.starts_with("BP_msc_drum"))
+                return "Drum";
+            else if (weaponName.starts_with("BP_msc_banjo"))
+                return "Banjo";
+            else if (weaponName.starts_with("BP_msc_hurdygurdy"))
+                return "Hurdy Gurdy";
+            else if (weaponName.starts_with("BP_msc_concertina"))
+                return "Concertina";
+            else if (weaponName.starts_with("BP_fod"))
+                return "Food";
+            else if (weaponName.starts_with("BP_gmp_repair"))
+                return "Plank";
+            else
+                return "";
+        }
+
+
     };
 
     inline _UClass* UClass;
@@ -1007,24 +1452,16 @@ namespace SDK
 
 
 
-    class USkeletalMeshComponent
-    {
-    public:
-        Vector3 GetSocketLocation(uint64_t UMeshComponent, int32_t BoneIndex);
-
-    };
-
-    inline USkeletalMeshComponent* SkeletalMeshComponent;
 
 
 }
 
+
+
 typedef struct _EntityShips
 {
-    SDK::AActor* ActorPawn;   // Actor pointer
-    SDK::USceneComponent* ActorRoot;   // Root component
-    int ActorId;          
-    std::string ActorClass;
+    SDK::AActor* actor;   // Actor pointer
+    std::string name;
 } EntityShips;
 
 inline std::vector<EntityShips> Ships;
@@ -1033,10 +1470,8 @@ inline std::vector<EntityShips> Ships;
 
 typedef struct _EntityPlayers
 {
-    SDK::AActor* ActorPawn;   // Actor pointer
-    SDK::USceneComponent* ActorRoot;   // Root component
-    int ActorId;          
-    std::string ActorClass; 
+    SDK::AActor* actor;   // Actor pointer
+    std::string name;
 } EntityPlayers;
 
 inline std::vector<EntityPlayers> Players;
@@ -1053,12 +1488,13 @@ typedef struct _EntityWorldEvents
 inline std::vector<EntityWorldEvents> WorldEvents;
 
 
-typedef struct _EntityWorld
+typedef struct _EntityStorm
 {
-    SDK::AActor* ActorPawn;   // Actor pointer
-    SDK::USceneComponent* ActorRoot;   // Root component
-    int ActorId;
-    std::string ActorClass;
-} EntityWorld;
+    SDK::AActor* actor; 
+    std::string name;
+} EntityStorm;
 
-inline std::vector<EntityWorld> World;
+inline std::vector<EntityStorm> Storm;
+
+
+

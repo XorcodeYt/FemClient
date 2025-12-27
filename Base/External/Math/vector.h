@@ -46,6 +46,12 @@ public:
 	float y;
 	float z;
 
+	inline float Distance(Vector3 v)
+	{
+		return float(sqrtf(powf(v.x - x, 2.0) + powf(v.y - y, 2.0) + powf(v.z - z, 2.0)));
+	}
+
+
 	inline float Dot(Vector3 v)
 	{
 		return x * v.x + y * v.y + z * v.z;
@@ -77,19 +83,19 @@ public:
 		);
 	}
 
-	inline float Distance(Vector3 v)
-	{
-		return float(sqrtf(powf(v.x - x, 2.0) + powf(v.y - y, 2.0) + powf(v.z - z, 2.0)));
-	}
 
 	Vector3 operator+(Vector3 v)
 	{
 		return Vector3(x + v.x, y + v.y, z + v.z);
 	}
 
-	Vector3 operator-(Vector3 v)
+	Vector3 operator-(const Vector3& rhs) const
 	{
-		return Vector3(x - v.x, y - v.y, z - v.z);
+		return Vector3(
+			x - rhs.x,
+			y - rhs.y,
+			z - rhs.z
+		);
 	}
 
 	Vector3 operator*(float number) const {

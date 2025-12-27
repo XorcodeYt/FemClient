@@ -18,9 +18,8 @@ namespace SDK {
 	class AActor;
 	class AAthenaPlayerCharacter;
 	class AShip;
+	struct FCameraCacheEntry;
 }
-
-struct FCameraCacheEntry;
 
 namespace Cache
 {
@@ -39,9 +38,10 @@ namespace Cache
 	inline SDK::APlayerState* PlayerState;
 
 	inline SDK::APlayerCameraManager* CameraManager;
-	inline FCameraCacheEntry* CameraCache;
+	inline SDK::FCameraCacheEntry* CameraCache;
 
 	inline std::vector<SDK::AActor*> RawActors;
 	inline std::vector<SDK::AAthenaPlayerCharacter*> Players;
 	inline std::vector<SDK::AShip*> Ships;
+	inline std::mutex ships_mutex;  // definition here
 };

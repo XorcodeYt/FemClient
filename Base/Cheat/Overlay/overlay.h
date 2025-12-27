@@ -13,6 +13,7 @@
 #include "../Menu/menu.h"
 #include <imgui_impl_dx9.h>
 #include "imgui_impl_win32.h"
+#include <imgui_notify.h>
 
 #pragma comment(lib, "d3d9.lib")
 #pragma comment(lib, "dxguid.lib")
