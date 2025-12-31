@@ -182,6 +182,19 @@ void RenderTabContent() {
             prevStormEsp = config::Visuals::StormESP;
         }
 
+        static bool prevWorldEventEsp = false;
+
+
+        if (ImGui::Checkbox("Enable World Events", &config::Visuals::WorldEventESP))
+        {
+            if (config::Visuals::WorldEventESP && !prevWorldEventEsp)
+                WorldEventESP::worldeventesp->OnStart();
+            else if (!config::Visuals::WorldEventESP && prevWorldEventEsp)
+                WorldEventESP::worldeventesp->OnStop();
+
+            prevWorldEventEsp = config::Visuals::WorldEventESP;
+        }
+
 
         break;
     }

@@ -17,6 +17,7 @@ namespace ShipESP
         float distance;
         std::string name;
         SDK::USceneComponent* root;
+        SDK::USceneComponent* holeroot;
         float FOV;
         Vector3 Loc;
         Vector3 Rot;
@@ -32,6 +33,14 @@ namespace ShipESP
         float MaxPlayersOnBoard;
     };
 
+
+    struct ShipHoleRenderData
+    {
+        SDK::USceneComponent* root;
+        int tier;
+    };
+
+
     class ShipESP
     {
     public:
@@ -46,8 +55,12 @@ namespace ShipESP
 
         std::vector<ShipRenderData> RenderShips;
         std::mutex RenderMutex;
+        std::vector<ShipHoleRenderData> RenderHoles;
+        std::mutex RenderHoleMutex;
+
     };
 
     inline ShipESP g_shipesp;
 	inline ShipESP* shipesp = &g_shipesp;
+
 }

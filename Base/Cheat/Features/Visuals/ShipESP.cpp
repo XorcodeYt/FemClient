@@ -39,6 +39,7 @@ void ShipESP::ShipESP::Tick()
     {
 
         std::vector<ShipRenderData> temp;
+        std::vector<ShipHoleRenderData> tempholes;
 
         if (!CanExecute())
         {
@@ -76,6 +77,7 @@ void ShipESP::ShipESP::Tick()
 
 
             ShipRenderData data;
+            ShipHoleRenderData holedata;
             //    data.screen = screen;
             //    data.distance = distance;
             data.root = root;
@@ -125,6 +127,20 @@ void ShipESP::ShipESP::Tick()
                 data.currentDamageZones = ActiveDamageZones.Length();
                 data.totalDamageZones = DamageZones.Length();
 
+                for (int g = 0; g < ActiveDamageZones.Length(); g++)
+                {
+                    auto zone = ActiveDamageZones.GetById(g);
+                    if (!zone) continue;
+
+                    auto root = zone->SceneRootComponent();
+                    if (!root) continue;
+
+                    int damagelevel = zone->DamageLevel();
+
+                    holedata.root = root;
+                    holedata.tier = damagelevel;
+                }
+
                 data.CurrentPlayersOnBoard = OnBoardCharacters.Length();
                 data.MaxPlayersOnBoard = OnBoardCharacters.Max();
 
@@ -143,11 +159,15 @@ void ShipESP::ShipESP::Tick()
 
 
             temp.push_back(data);
+            tempholes.push_back(holedata);
         }
 
         {
             std::lock_guard<std::mutex> lock(RenderMutex);
             RenderShips.swap(temp);
+
+            std::lock_guard<std::mutex> lock2(RenderHoleMutex);
+            RenderHoles.swap(tempholes);
         }
 
         std::this_thread::sleep_for(std::chrono::milliseconds(5));
@@ -252,8 +272,6 @@ void ShipESP::ShipESP::Render()
         }
 
 
-        
-
 
 
         //draw->AddText(
@@ -262,6 +280,38 @@ void ShipESP::ShipESP::Render()
         //    ship.name.c_str()
         //);
     }
+
+    auto camCache = Cache::CameraCache;
+    auto camMgr = Cache::CameraManager;
+    auto rootComp = Cache::RootComponent;
+
+
+    Vector3 camLoc = camCache->POV.Location;
+    Vector3 camRot = camCache->POV.Rotation;
+    float camFov = camMgr->GetDefaultFOV();
+
+    std::vector<ShipHoleRenderData> localholes;
+
+    {
+        std::lock_guard<std::mutex> lock(RenderHoleMutex);
+        localholes = RenderHoles;
+    }
+
+
+    for (auto& hole : localholes)
+    {
+        auto holeroot = hole.root;
+
+        Vector3 worldhole = holeroot->WorldLocation();
+        if (!SDK::UClass->IsVector3Valid(worldhole)) continue;
+        Vector2 screen;
+
+        if (!WorldToScreen(worldhole, &screen, camLoc, camRot, camFov))
+            continue;
+
+        Render::kh->Text(screen._x, screen._y, FLinearColor(255, 0, 0, 255), "Damage Zone!");
+    }
+
 
     if (closestShipPawn)
     {

@@ -87,7 +87,10 @@
     <ClCompile Include="Cheat\Features\Helpers\render.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="Cheat\Features\Visuals\Storm.cpp">
+    <ClCompile Include="Cheat\Features\Visuals\StormESP.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="Cheat\Features\Visuals\WorldEventsESP.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
@@ -248,7 +251,10 @@
     <ClInclude Include="Cheat\Features\Helpers\render.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="Cheat\Features\Visuals\Storm.h">
+    <ClInclude Include="Cheat\Features\Visuals\StormESP.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="Cheat\Features\Visuals\WorldEventsESP.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

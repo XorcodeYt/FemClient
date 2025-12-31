@@ -118,7 +118,11 @@ void GameThreads::GameEngine::WorldLevel()
 				if (it == NameCache.end())
 					it = NameCache.emplace(index, Cache::GNames->GetNameByIndex(index)).first;
 
+
 				const std::string& name = it->second;
+
+
+			//	std::cout << name << std::endl;
 
 				if (name.find("BP_PlayerPirate_C") != std::string::npos)
 					Players.push_back({ reinterpret_cast<SDK::AAthenaPlayerCharacter*>(actorPtr), name });
@@ -132,6 +136,17 @@ void GameThreads::GameEngine::WorldLevel()
 					Ships.push_back({ reinterpret_cast<SDK::AShip*>(actorPtr), name });
 				else if (name.find("BP_Storm") != std::string::npos)
 					Storm.push_back({ reinterpret_cast<SDK::AStorm*>(actorPtr), name });
+				else if (
+					name.find("BP_SkellyFort_RitualSkullCloud_C") != std::string::npos ||
+					name.find("BP_LegendSkellyFort_SkullCloud_C") != std::string::npos ||
+					name.find("BP_GhostShips_Signal_Flameheart_NetProxy_C") != std::string::npos ||
+					name.find("BP_GhostShip_TornadoCloud_C") != std::string::npos ||
+					name.find("BP_SkellyFort_SkullCloud_C") != std::string::npos ||
+					name.find("BP_SkellyShip_ShipCloud_C") != std::string::npos ||
+					name.find("BP_AshenLord_SkullCloud_C") != std::string::npos ||
+					name.find("BP_ReaperTributeShipNetProxy_C") != std::string::npos ||
+					name.find("BP_ReapersTributeShipTemplate_C") != std::string::npos)
+					WorldEvents.push_back({ actorPtr, name });
 			}
 		}
 

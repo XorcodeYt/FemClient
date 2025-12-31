@@ -181,6 +181,9 @@ void Overlay::GlobalRender()
 		if (config::Visuals::StormESP)
 			StormESP::stormesp->Render();
 
+		if (config::Visuals::WorldEventESP)
+			WorldEventESP::worldeventesp->Render();
+
 
 		ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 5.f); // Round borders
 		ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(43.f / 255.f, 43.f / 255.f, 43.f / 255.f, 100.f / 255.f)); // Background color

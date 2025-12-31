@@ -5,4 +5,5 @@
 #include "Exploits/AntiAFK.h"
 #include "Visuals/PlayerESP.h"
 #include "Visuals/ShipESP.h"
-#include "Visuals/Storm.h"
+#include "Visuals/StormESP.h"
+#include "Visuals/WorldEventsESP.h"

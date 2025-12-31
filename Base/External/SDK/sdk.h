@@ -357,6 +357,11 @@ namespace Offsets
     {
         static constexpr uintptr_t ShipMovement = 0x3b0;
     };
+    struct ADamageZone
+    {
+        static constexpr uintptr_t SceneRootComponent = 0x450;
+        static constexpr uintptr_t DamageLevel = 0x754;
+    };
     struct AHullDamage
     {
         static constexpr uintptr_t DamageZones = 0x440;
@@ -1178,6 +1183,12 @@ namespace SDK
         uint32_t HealthChangeCount; // 0x14(0x04)
     };
 
+    class AInteractableBase : public AActor
+    {
+    public:
+
+    };
+
     class AProjectileService : public AActor
     {
     public:
@@ -1288,10 +1299,20 @@ namespace SDK
     };
 
 
-    class ADamageZone
+    class ADamageZone : public AInteractableBase
     {
     public:
+        USceneComponent* SceneRootComponent()
+        {
+            auto base = reinterpret_cast<uintptr_t>(this);
+            auto addr = read<uintptr_t>(base + Offsets::ADamageZone::SceneRootComponent);
+            return reinterpret_cast<USceneComponent*>(addr);
+        }
 
+        int32_t DamageLevel()
+        {
+            return read<int32_t>(reinterpret_cast<uintptr_t>(this) + Offsets::ADamageZone::DamageLevel);
+        }
     };
 
     class AHullDamage : public AActor
@@ -1380,6 +1401,35 @@ namespace SDK
         {
             printf("X: %.2f | Y: %.2f | Z: %.2f\n", x, y, z);
         }
+
+        std::string EventNameFromBluePrint(const std::string& name)
+        {
+            if (name.find("BP_SkellyFort_RitualSkullCloud_C") != std::string::npos)
+                return "Fort Of The Dammed";
+
+            if (name.find("BP_LegendSkellyFort_SkullCloud_C") != std::string::npos)
+                return "Fort Of Fortune";
+
+            if (name.find("BP_GhostShips_Signal_Flameheart_NetProxy_C") != std::string::npos ||
+                name.find("BP_GhostShip_TornadoCloud_C") != std::string::npos)
+                return "Ghost Fleet";
+
+            if (name.find("BP_SkellyFort_SkullCloud_C") != std::string::npos)
+                return "Skeleton Fort";
+
+            if (name.find("BP_SkellyShip_ShipCloud_C") != std::string::npos)
+                return "Skeleton Fleet";
+
+            if (name.find("BP_AshenLord_SkullCloud_C") != std::string::npos)
+                return "Ashen Winds";
+
+            if (name.find("BP_ReaperTributeShipNetProxy_C") != std::string::npos ||
+                name.find("BP_ReapersTributeShipTemplate_C") != std::string::npos)
+                return "Burning Blade";
+
+            return ""; 
+        }
+
 
         std::string ItemBlueprintToName(std::string weaponName)
         {
@@ -1479,13 +1529,11 @@ inline std::vector<EntityPlayers> Players;
 
 typedef struct _EntityWorldEvents
 {
-    SDK::AActor* ActorPawn;   // Actor pointer
-    SDK::USceneComponent* ActorRoot;   // Root component
-    int ActorId;
-    std::string ActorClass;
-} EntityWorldEvents;
+    SDK::AActor* actor;
+    std::string name;
+} gWorldEvents;
 
-inline std::vector<EntityWorldEvents> WorldEvents;
+inline std::vector<gWorldEvents> WorldEvents;
 
 
 typedef struct _EntityStorm

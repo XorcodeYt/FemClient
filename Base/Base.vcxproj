@@ -144,7 +144,8 @@
     <ClCompile Include="Cheat\Features\Misc\WeaponMods.cpp" />
     <ClCompile Include="Cheat\Features\Visuals\PlayerESP.cpp" />
     <ClCompile Include="Cheat\Features\Visuals\ShipESP.cpp" />
-    <ClCompile Include="Cheat\Features\Visuals\Storm.cpp" />
+    <ClCompile Include="Cheat\Features\Visuals\StormESP.cpp" />
+    <ClCompile Include="Cheat\Features\Visuals\WorldEventsESP.cpp" />
     <ClCompile Include="Cheat\Menu\menu.cpp" />
     <ClCompile Include="Cheat\Overlay\overlay.cpp" />
     <ClCompile Include="External\ImGui\imgui.cpp" />
@@ -177,7 +178,8 @@
     <ClInclude Include="Cheat\Features\Visuals\ShipESP.h" />
     <ClInclude Include="Cheat\Features\Visuals\ships.h" />
     <ClInclude Include="Cheat\Features\Helpers\WorldToScreen.h" />
-    <ClInclude Include="Cheat\Features\Visuals\Storm.h" />
+    <ClInclude Include="Cheat\Features\Visuals\StormESP.h" />
+    <ClInclude Include="Cheat\Features\Visuals\WorldEventsESP.h" />
     <ClInclude Include="Cheat\Menu\bytes.h" />
     <ClInclude Include="Cheat\Menu\menu.h" />
     <ClInclude Include="Cheat\Overlay\overlay.h" />
