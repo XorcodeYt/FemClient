@@ -1,4 +1,5 @@
 #pragma once
+#include "Aimbot/weapon.h"
 #include "Misc/WeaponMods.h"
 #include "Exploits/aircontrol.h"
 #include "Exploits/FovChanger.h"

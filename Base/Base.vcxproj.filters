@@ -63,9 +63,6 @@
     <ClCompile Include="Cheat\Features\Aimbot\weapon.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="Cheat\Features\Aimbot\cannon.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="Cheat\Features\Exploits\aircontrol.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -218,9 +215,6 @@
     <ClInclude Include="Cheat\Features\CheatConfig.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="Cheat\Features\Aimbot\input.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="Cheat\Features\Exploits\aircontrol.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -257,5 +251,11 @@
     <ClInclude Include="Cheat\Features\Visuals\WorldEventsESP.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="Cheat\Features\Aimbot\weapon.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="packages.config" />
   </ItemGroup>
 </Project>

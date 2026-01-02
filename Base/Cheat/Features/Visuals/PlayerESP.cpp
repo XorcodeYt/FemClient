@@ -65,7 +65,7 @@ void PlayerESP::PlayerESP::Tick()
 
 		for (auto& p : Players)
 		{
-			//if (!player || !SDK::UClass->IsPointerValid(reinterpret_cast<uintptr_t>(player)) || player == Cache::AcknoledgedPawn) continue;
+			if (p.actor == Cache::AcknoledgedPawn) continue;
 
 			auto player = reinterpret_cast<SDK::AAthenaPlayerCharacter*>(p.actor);
 
@@ -147,11 +147,15 @@ void PlayerESP::PlayerESP::Render()
 		Vector2 screenPos;
 		Vector3 world = player.root->WorldLocation();
 
+
+
 		if (!WorldToScreen(world, &screenPos, player.Loc, player.Rot, player.FOV))
 			continue;
 
 
 		float distance = Cache::RootComponent->WorldLocation().Distance(world) / 100;
+
+		if (distance > 600) continue;
 
 		float scaleFactor = 1.0f;
 		if (distance > 10.0f) {

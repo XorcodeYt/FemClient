@@ -17,6 +17,11 @@ bool SDK::_UClass::IsVector3Valid(Vector3 Vector)
 	return !(Vector.x == 0.f && Vector.y == 0.f && Vector.z == 0.f);
 }
 
+bool SDK::_UClass::IsFRotatorValid(FRotator Rotator)
+{
+	return !(Rotator.Pitch == 0.f && Rotator.Yaw == 0.f && Rotator.Roll == 0.f);
+}
+
 bool SDK::_UClass::IsFloatValid(float flt)
 {
 	return std::isfinite(flt);

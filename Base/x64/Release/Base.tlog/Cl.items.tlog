@@ -1,12 +1,15 @@
 C:\Users\Xorcode\Documents\Sot\FemClient\Base\Cheat\Core\Driver\driver.cpp;C:\Users\Xorcode\Documents\Sot\FemClient\Base\x64\Release\driver.obj
 C:\Users\Xorcode\Documents\Sot\FemClient\Base\Cheat\Core\Threads\game.cpp;C:\Users\Xorcode\Documents\Sot\FemClient\Base\x64\Release\game.obj
-C:\Users\Xorcode\Documents\Sot\FemClient\Base\Cheat\Features\Aimbot\cannon.cpp;C:\Users\Xorcode\Documents\Sot\FemClient\Base\x64\Release\cannon.obj
 C:\Users\Xorcode\Documents\Sot\FemClient\Base\Cheat\Features\Aimbot\weapon.cpp;C:\Users\Xorcode\Documents\Sot\FemClient\Base\x64\Release\weapon.obj
 C:\Users\Xorcode\Documents\Sot\FemClient\Base\Cheat\Features\Exploits\aircontrol.cpp;C:\Users\Xorcode\Documents\Sot\FemClient\Base\x64\Release\aircontrol.obj
 C:\Users\Xorcode\Documents\Sot\FemClient\Base\Cheat\Features\Exploits\AntiAFK.cpp;C:\Users\Xorcode\Documents\Sot\FemClient\Base\x64\Release\AntiAFK.obj
 C:\Users\Xorcode\Documents\Sot\FemClient\Base\Cheat\Features\Exploits\FovChanger.cpp;C:\Users\Xorcode\Documents\Sot\FemClient\Base\x64\Release\FovChanger.obj
+C:\Users\Xorcode\Documents\Sot\FemClient\Base\Cheat\Features\Helpers\render.cpp;C:\Users\Xorcode\Documents\Sot\FemClient\Base\x64\Release\render.obj
 C:\Users\Xorcode\Documents\Sot\FemClient\Base\Cheat\Features\Misc\WeaponMods.cpp;C:\Users\Xorcode\Documents\Sot\FemClient\Base\x64\Release\WeaponMods.obj
 C:\Users\Xorcode\Documents\Sot\FemClient\Base\Cheat\Features\Visuals\PlayerESP.cpp;C:\Users\Xorcode\Documents\Sot\FemClient\Base\x64\Release\PlayerESP.obj
+C:\Users\Xorcode\Documents\Sot\FemClient\Base\Cheat\Features\Visuals\ShipESP.cpp;C:\Users\Xorcode\Documents\Sot\FemClient\Base\x64\Release\ShipESP.obj
+C:\Users\Xorcode\Documents\Sot\FemClient\Base\Cheat\Features\Visuals\StormESP.cpp;C:\Users\Xorcode\Documents\Sot\FemClient\Base\x64\Release\StormESP.obj
+C:\Users\Xorcode\Documents\Sot\FemClient\Base\Cheat\Features\Visuals\WorldEventsESP.cpp;C:\Users\Xorcode\Documents\Sot\FemClient\Base\x64\Release\WorldEventsESP.obj
 C:\Users\Xorcode\Documents\Sot\FemClient\Base\Cheat\Menu\menu.cpp;C:\Users\Xorcode\Documents\Sot\FemClient\Base\x64\Release\menu.obj
 C:\Users\Xorcode\Documents\Sot\FemClient\Base\Cheat\Overlay\overlay.cpp;C:\Users\Xorcode\Documents\Sot\FemClient\Base\x64\Release\overlay.obj
 C:\Users\Xorcode\Documents\Sot\FemClient\Base\External\ImGui\imgui.cpp;C:\Users\Xorcode\Documents\Sot\FemClient\Base\x64\Release\imgui.obj

@@ -53,8 +53,7 @@ void WeaponMods::WeaponMods::Tick()
 
 		auto params = weapon->WeaponParameters();
 
-		uintptr_t weaponBase =
-			reinterpret_cast<uintptr_t>(currentlyWieldedItem);
+		uintptr_t weaponBase = reinterpret_cast<uintptr_t>(currentlyWieldedItem);
 
 		float reloadDuration = params.ReloadDuration;
 
@@ -66,10 +65,11 @@ void WeaponMods::WeaponMods::Tick()
 			std::fabs(reloadDuration - 2.3f) < 0.05f ||
 			std::fabs(reloadDuration - 1.7f) < 0.05f)
 		{
+			write<float>(weaponBase + Offsets::AProjectileWeapon::WeaponParameters + Offsets::WeaponParameters::IntoAimingDuration, config::WeaponMods::FastScope ? 0.0f : 0.2f);
 			write<float>(weaponBase + Offsets::AProjectileWeapon::WeaponParameters + Offsets::WeaponParameters::RecoilDuration, config::WeaponMods::FastReload ? 0.0f : 0.6f);
 			write<float>(weaponBase + Offsets::AProjectileWeapon::WeaponParameters + Offsets::WeaponParameters::EquipDuration, config::WeaponMods::QuickSwap ? 0.0f : 1.0f);
 			write<float>(weaponBase + Offsets::AProjectileWeapon::WeaponParameters + Offsets::WeaponParameters::SecondsUntilZoomStarts, config::WeaponMods::FastZoom ? 0.0f : 0.2f);
-			write<float>(weaponBase + Offsets::ProjectileCooldownServiceSettings::ProjectileCooldownTime, config::WeaponMods::FastShoot ? 0.0001f : 1.0f);
+			write<float>(ProjectileCooldownServiceSettings + Offsets::ProjectileCooldownServiceSettings::ProjectileCooldownTime, config::WeaponMods::FastShoot ? 0.0001f : 1.0f);
 		}
 
 		std::this_thread::sleep_for(std::chrono::milliseconds(1));

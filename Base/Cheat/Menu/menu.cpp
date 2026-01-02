@@ -226,6 +226,18 @@ void RenderTabContent() {
         ImGui::Checkbox("Enable Fast Reload", &config::WeaponMods::FastReload);
 
         ImGui::EndDisabled();
+        
+        static bool prevWPNAimbot = false;
+
+        if (ImGui::Checkbox("Enable Weapon Aimbot", &config::WeaponMods::Aimbot))
+        {
+            if (config::WeaponMods::Aimbot && !prevWPNAimbot)
+                WeaponAimbot::WPNAimbot->OnStart();
+            else if (!config::WeaponMods::Aimbot && prevWPNAimbot)
+                WeaponAimbot::WPNAimbot->OnStop();
+
+            prevWPNAimbot = config::WeaponMods::Aimbot;
+        }
 
         break;
     }

@@ -28,7 +28,7 @@ inline _CDriver* CDriver;
 
 namespace Offsets
 {
-    inline bool useXbx = true; //idk if we ll keep that its shitty as hell
+    inline bool useXbx = false; //idk if we ll keep that its shitty as hell
 
     static const uintptr_t SteamGWorld = 0x8DC7290;
     static const uintptr_t SteamGNames = 0x8CEB418;
@@ -97,7 +97,7 @@ namespace Offsets
         static const uintptr_t AcknowledgedPawn = 0x410;
         static const uintptr_t PlayerCameraManager = 0x430;
         static const uintptr_t ControlRotation = 0x3d0;
-        static const uintptr_t NetConnection = 0x5c8;
+        static const uintptr_t NetConnection = 0x558;
         static const uintptr_t Character = 0x3b8;
     };
 
@@ -124,12 +124,18 @@ namespace Offsets
         static const uintptr_t WieldedItemComponent = 0x870;
         static const uintptr_t HealthComponent = 0x8A0;
         static const uintptr_t ActionStateCreatorDefinition = 0x7c0;
+        static const uintptr_t ShipTrackerComponent = 0x900;
     };
 
     struct UHealthComponent
     {
         static const uintptr_t MaxHealth = 0xD0;
         static const uintptr_t CurrentHealthInfo = 0xD4;
+    };
+
+    struct UShipTrackerComponent
+    {
+        static const uintptr_t ShipArray = 0xb8;
     };
 
     struct FCurrentHealthInfo
@@ -178,7 +184,7 @@ namespace Offsets
 
     struct AthenaGameState
     {
-        static const uintptr_t ProjectileCooldownService = 0x810;
+        static const uintptr_t ProjectileCooldownService = 0x808;
         static const uintptr_t IslandService = 0x5e8;
         static constexpr uintptr_t CrewService = 0x5d0;
         static constexpr uintptr_t ShipService = 0x590;
@@ -217,6 +223,11 @@ namespace Offsets
     {
         static const uintptr_t CameraCache = 0x410;
         static const uintptr_t DefaultFOV = 0x3b8;
+
+        static const uintptr_t ViewPitchMin = 0x1c14;
+        static const uintptr_t ViewPitchMax = 0x1c18;
+        static const uintptr_t ViewYawMin = 0x1c1c;
+        static const uintptr_t ViewYawMax = 0x1c20;
     };
 
 
@@ -248,7 +259,7 @@ namespace Offsets
     struct UCharacterMovementComponent {
         static const uintptr_t NetMoveDelta = 0x260;
         static const uintptr_t MovementMode = 0x188;
-        static const uintptr_t Velocity = 0xdc;
+        static const uintptr_t Velocity = 0xcc;
     };
 
 
@@ -563,8 +574,6 @@ namespace OutSDK
 
 namespace SDK
 {
-
-
     struct FRepMovement {
         Vector3 LinearVelocity; // 0x00(0x0c)
         Vector3 AngularVelocity; // 0x0c(0x0c)
@@ -666,8 +675,6 @@ namespace SDK
     private:
         char __pad0x10[0x28]; // UObject base padding
     };
-
-
 
     class UWorld : public UObject
     {
@@ -898,9 +905,15 @@ namespace SDK
         uint8_t MovementMode()
         {
             auto base = reinterpret_cast<uintptr_t>(this);
-          //  std::cout << base << std::endl; // now gives a value
-            auto addr = read<uint8_t>(base + Offsets::UCharacterMovementComponent::MovementMode);
-            return addr;
+            auto value = read<uint8_t>(base + Offsets::UCharacterMovementComponent::MovementMode);
+            return value;
+        }
+
+        Vector3 Velocity()
+        {
+            auto base = reinterpret_cast<uintptr_t>(this);
+            auto value = read<Vector3>(base + Offsets::UCharacterMovementComponent::Velocity);
+            return value;
         }
     };
 
@@ -952,6 +965,7 @@ namespace SDK
             return reinterpret_cast<ACharacter*>(addr);
         }
     };
+
     class APlayerController : public AController
     {
     public:
@@ -968,14 +982,9 @@ namespace SDK
             auto addr = read<uintptr_t>(base + Offsets::APlayerController::PlayerCameraManager);
             return reinterpret_cast<APlayerCameraManager*>(addr);
         }
-
     };
 
     inline APlayerController* PlayerController;
-
-
-
-
 
     class USceneComponent : public AActor
     {
@@ -1045,6 +1054,28 @@ namespace SDK
         float SetFOV(float New)
         {
             return write<float>(reinterpret_cast<uintptr_t>(Cache::CameraManager) + Offsets::APlayerCameraManager::DefaultFOV + 0x4, New);
+        }
+
+        bool WriteCameraRotation(FRotator rotation) {
+            uintptr_t cameraManager = reinterpret_cast<uintptr_t>(Cache::CameraManager);
+
+            write<float>(cameraManager + Offsets::APlayerCameraManager::ViewPitchMin, rotation.Pitch);
+            write<float>(cameraManager + Offsets::APlayerCameraManager::ViewPitchMax, rotation.Pitch);
+            write<float>(cameraManager + Offsets::APlayerCameraManager::ViewYawMin, rotation.Yaw);
+            write<float>(cameraManager + Offsets::APlayerCameraManager::ViewYawMax, rotation.Yaw);
+
+            return true;
+        }
+
+        bool RestoreCameraRotation() {
+            uintptr_t cameraManager = reinterpret_cast<uintptr_t>(Cache::CameraManager);
+
+            write<float>(cameraManager + Offsets::APlayerCameraManager::ViewPitchMin, -90.f);
+            write<float>(cameraManager + Offsets::APlayerCameraManager::ViewPitchMax, 89.9999f);
+            write<float>(cameraManager + Offsets::APlayerCameraManager::ViewYawMin, 0.f);
+            write<float>(cameraManager + Offsets::APlayerCameraManager::ViewYawMax, 359.999f);
+
+            return true;
         }
     };
 
@@ -1226,9 +1257,17 @@ namespace SDK
         FCurrentHealthInfo CurrentHealthInfo()
         {
             auto base = reinterpret_cast<uintptr_t>(this);
-            return read<FCurrentHealthInfo>(
-                base + Offsets::UHealthComponent::CurrentHealthInfo
-            );
+            return read<FCurrentHealthInfo>(base + Offsets::UHealthComponent::CurrentHealthInfo);
+        }
+    };
+
+    class UShipTrackerComponent : AActor
+    {
+    public:
+        TArray<AShip*> ShipsArray() {
+            TArray<AShip*> arr;
+            arr.Base = reinterpret_cast<uintptr_t>(this) + Offsets::UShipTrackerComponent::ShipArray;
+            return arr;
         }
     };
 
@@ -1247,6 +1286,13 @@ namespace SDK
             auto base = reinterpret_cast<uintptr_t>(this);
             auto addr = read<uintptr_t>(base + Offsets::AAthenaCharacter::HealthComponent);
             return reinterpret_cast<UHealthComponent*>(addr);
+        }
+
+        UShipTrackerComponent* ShipTrackerComponent()
+        {
+            auto base = reinterpret_cast<uintptr_t>(this);
+            auto addr = read<uintptr_t>(base + Offsets::AAthenaCharacter::ShipTrackerComponent);
+            return reinterpret_cast<UShipTrackerComponent*>(addr);
         }
 
     private:
@@ -1389,12 +1435,12 @@ namespace SDK
 
 
     // Global Classes
-
     class _UClass
     {
     public:
         bool IsPointerValid(uintptr_t Address);
         bool IsVector3Valid(Vector3 Vector);
+        bool IsFRotatorValid(FRotator Rotator);
         bool IsFloatValid(float flt);
 
         void PrintVec3(float x, float y, float z)
@@ -1427,7 +1473,7 @@ namespace SDK
                 name.find("BP_ReapersTributeShipTemplate_C") != std::string::npos)
                 return "Burning Blade";
 
-            return ""; 
+            return "";
         }
 
 
@@ -1498,12 +1544,6 @@ namespace SDK
     };
 
     inline FNameEntry* FName;
-
-
-
-
-
-
 }
 
 

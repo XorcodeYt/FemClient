@@ -13,6 +13,8 @@ namespace config {
 		inline bool FastShoot = false;
 		inline bool FastZoom = false;
 		inline bool FastReload = false;
+
+		inline bool Aimbot = false;
 	}
 
 	namespace Exploit {
