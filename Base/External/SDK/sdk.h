@@ -135,7 +135,7 @@ namespace Offsets
 
     struct UShipTrackerComponent
     {
-        static const uintptr_t ShipArray = 0xb8;
+        static const uintptr_t ShipArray = 0xE8;
     };
 
     struct FCurrentHealthInfo
@@ -172,6 +172,12 @@ namespace Offsets
         static const uintptr_t HipFireProjectileShotParams = 0x1C;
         static const uintptr_t AimDownSightsProjectileShotParams = 0x38;
         static const uintptr_t NumberOfProjectiles = 0x4c;
+    };
+
+    struct WeaponProjectileParams
+    {
+        static const uintptr_t Color = 0x24;
+        static const uintptr_t TrailWidth = 0x34;
     };
 
     struct FProjectileShotParams
@@ -246,14 +252,6 @@ namespace Offsets
     struct LeaveGhostShipActionStateParams
     {
         static const uintptr_t FadeColour = 0x10;
-    };
-
-    struct LinearColor
-    {
-        static const uintptr_t R = 0x0;
-        static const uintptr_t G = 0x4;
-        static const uintptr_t B = 0x8;
-        static const uintptr_t A = 0xc;
     };
 
     struct UCharacterMovementComponent {
@@ -665,8 +663,6 @@ namespace SDK
         void GetFloatValue(); // Function Engine.CurveFloat.GetFloatValue // Final|Native|Public|BlueprintCallable|BlueprintPure|Const // @ game+0x35e46d0
     };
 
-
-
     class UObject
     {
     public:
@@ -674,6 +670,30 @@ namespace SDK
 
     private:
         char __pad0x10[0x28]; // UObject base padding
+    };
+
+    struct FUObjectItem
+    {
+        class UObject* Object;
+        int Flags;
+        int ClusterIndex;
+        int SerialNumber;
+        int pad;
+    };
+
+    struct TUObjectArray
+    {
+        FUObjectItem* Objects;
+        int MaxElements;
+        int NumElements;
+
+        class UObject* GetByIndex(int index) { return Objects[index].Object; }
+    };
+
+    struct TWeakObjectPtr
+    {
+        int32_t ObjectIndex;
+        int32_t ObjectSerialNumber;
     };
 
     class UWorld : public UObject
@@ -810,10 +830,10 @@ namespace SDK
             return reinterpret_cast<FNameEntry*>(addr);
         }
 
-        uintptr_t GetGObjectsLocation()
+        TUObjectArray* GetGObjectsLocation()
         {
             auto addr = read<uintptr_t>(BaseId + GetObjectsOffset());
-            return addr;
+            return reinterpret_cast<TUObjectArray*>(addr);
         }
     };
 
@@ -917,7 +937,27 @@ namespace SDK
         }
     };
 
+    namespace PlayerBones {
+        alignas(64) constexpr BYTE requiredBones[] = {
+            4, 5, 6, 7, 8, 9, 51, 52, 53, 54,
+            80, 81, 82, 83, 106, 107, 108, 111, 112, 113
+        };
+        constexpr int numRequiredBones = 20;
 
+        alignas(64) constexpr BYTE bodyHead[] = { 4, 5, 6, 51, 7, 6, 80, 7, 8, 9 };
+        alignas(64) constexpr BYTE neckHandR[] = { 80, 81, 82, 83 };
+        alignas(64) constexpr BYTE neckHandL[] = { 51, 52, 53, 54 };
+        alignas(64) constexpr BYTE bodyFootR[] = { 4, 111, 112, 113 };
+        alignas(64) constexpr BYTE bodyFootL[] = { 4, 106, 107, 108 };
+
+        constexpr std::pair<const BYTE*, int> skeleton[] = {
+            { bodyHead, 10 },
+            { neckHandR, 4 },
+            { neckHandL, 4 },
+            { bodyFootR, 4 },
+            { bodyFootL, 4 }
+        };
+    }
 
     class USkeletalMeshComponent
     {
@@ -1232,7 +1272,13 @@ namespace SDK
         }
     };
 
-
+    struct LinearColor
+    {
+        float R;
+        float G;
+        float B;
+        float A;
+    };
 
     class UWieldedItemComponent : public USceneComponent
     {
@@ -1261,11 +1307,17 @@ namespace SDK
         }
     };
 
+    class FShip
+    {
+    public:
+        TWeakObjectPtr Ship;
+    };
+
     class UShipTrackerComponent : AActor
     {
     public:
-        TArray<AShip*> ShipsArray() {
-            TArray<AShip*> arr;
+        TArray<FShip> ShipsArray() {
+            TArray<FShip> arr;
             arr.Base = reinterpret_cast<uintptr_t>(this) + Offsets::UShipTrackerComponent::ShipArray;
             return arr;
         }
@@ -1550,7 +1602,7 @@ namespace SDK
 
 typedef struct _EntityShips
 {
-    SDK::AActor* actor;   // Actor pointer
+    SDK::AActor* actor;
     std::string name;
 } EntityShips;
 
@@ -1560,7 +1612,7 @@ inline std::vector<EntityShips> Ships;
 
 typedef struct _EntityPlayers
 {
-    SDK::AActor* actor;   // Actor pointer
+    SDK::AActor* actor;
     std::string name;
 } EntityPlayers;
 
@@ -1585,4 +1637,10 @@ typedef struct _EntityStorm
 inline std::vector<EntityStorm> Storm;
 
 
+typedef struct _EntitySail  
+{
+    SDK::AActor* actor;
+    std::string name;
+} EntitySail;
 
+inline std::vector<_EntitySail> Sails;

@@ -90,6 +90,9 @@
     <ClCompile Include="Cheat\Features\Visuals\WorldEventsESP.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="Cheat\Features\Misc\WireframeSail.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="External\curl\Inc\curl.h">
@@ -252,6 +255,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="Cheat\Features\Aimbot\weapon.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="Cheat\Features\Misc\WireframeSail.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

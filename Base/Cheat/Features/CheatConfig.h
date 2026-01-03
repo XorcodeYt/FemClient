@@ -1,4 +1,5 @@
 #pragma once
+#include "imgui.h"
 
 namespace config {
 	namespace view {
@@ -14,7 +15,15 @@ namespace config {
 		inline bool FastZoom = false;
 		inline bool FastReload = false;
 
+		inline bool BulletColorEnabled = false;
+		inline ImVec4 BulletColor = { 1.5, 1.1, 0.45, 1 };
+		inline bool BullerTracer = false;
+
 		inline bool Aimbot = false;
+	}
+
+	namespace Misc {
+		inline bool WireframeSailsEnabled = false;
 	}
 
 	namespace Exploit {

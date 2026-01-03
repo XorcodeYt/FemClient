@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 // imgui-notify by patrickcjk
 // https://github.com/patrickcjk/imgui-notify
 
@@ -232,111 +232,178 @@ namespace ImGui
 		notifications.erase(notifications.begin() + index);
 	}
 
-	/// <summary>
-	/// Render toasts, call at the end of your rendering!
-	/// </summary>
-	NOTIFY_INLINE VOID RenderNotifications()
-	{
-		const auto vp_size = GetMainViewport()->Size;
+    // Constantes de style pour les notifications
+    namespace NotifyStyle {
+        constexpr float NOTIFY_WIDTH = 320.0f;
+        constexpr float MNOTIFY_PADDING_X = 20.0f;
+        constexpr float MNOTIFY_PADDING_Y = 15.0f;
+        constexpr float NOTIFY_ROUNDING = 10.0f;
+        constexpr float NOTIFY_SPACING = 10.0f;
+        constexpr float NOTIFY_MARGIN = 20.0f;
 
-		float height = 0.f;
+        // Couleurs cohérentes avec le menu
+        constexpr ImVec4 BG_COLOR = ImVec4(245 / 255.0f, 240 / 255.0f, 255 / 255.0f, 0.98f);
+        constexpr ImVec4 TEXT_COLOR = ImVec4(50 / 255.0f, 50 / 255.0f, 55 / 255.0f, 1.0f);
+        constexpr ImVec4 TITLE_COLOR = ImVec4(40 / 255.0f, 40 / 255.0f, 45 / 255.0f, 1.0f);
 
-		for (auto i = 0; i < notifications.size(); i++)
-		{
-			auto* current_toast = &notifications[i];
+        // Couleurs par type
+        constexpr ImVec4 SUCCESS_COLOR = ImVec4(76 / 255.0f, 175 / 255.0f, 80 / 255.0f, 1.0f);
+        constexpr ImVec4 ERROR_COLOR = ImVec4(244 / 255.0f, 67 / 255.0f, 54 / 255.0f, 1.0f);
+        constexpr ImVec4 WARNING_COLOR = ImVec4(255 / 255.0f, 152 / 255.0f, 0 / 255.0f, 1.0f);
+        constexpr ImVec4 INFO_COLOR = ImVec4(33 / 255.0f, 150 / 255.0f, 243 / 255.0f, 1.0f);
+    }
 
-			// Remove toast if expired
-			if (current_toast->get_phase() == ImGuiToastPhase_Expired)
-			{
-				RemoveNotification(i);
-				continue;
-			}
+    NOTIFY_INLINE VOID RenderNotifications()
+    {
+        const auto vp_size = GetMainViewport()->Size;
+        float height = NotifyStyle::NOTIFY_MARGIN;
 
-			// Get icon, title and other data
-			auto icon = "";
-			icon = current_toast->get_icon();
-			const auto title = current_toast->get_title();
-			const auto content = current_toast->get_content();
-			const auto default_title = current_toast->get_default_title();
-			const auto opacity = current_toast->get_fade_percent(); // Get opacity based of the current phase
+        // Style setup
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, NotifyStyle::NOTIFY_ROUNDING);
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(NotifyStyle::MNOTIFY_PADDING_X, NotifyStyle::MNOTIFY_PADDING_Y));
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
 
-			// Window rendering
-			auto text_color = current_toast->get_color();
-			text_color.w = opacity;
+        for (auto i = 0; i < notifications.size(); i++)
+        {
+            auto* current_toast = &notifications[i];
 
-			// Generate new unique name for this toast
-			char window_name[50];
-			sprintf_s(window_name, ("##TOAST%d"), i);
+            // Remove toast if expired
+            if (current_toast->get_phase() == ImGuiToastPhase_Expired)
+            {
+                RemoveNotification(i);
+                continue;
+            }
 
-			//PushStyleColor(ImGuiCol_Text, text_color);
-			SetNextWindowBgAlpha(opacity);
-			SetNextWindowPos(ImVec2(vp_size.x - 12.903, vp_size.y - 541.935 - height), ImGuiCond_Always, ImVec2(1.0f, 1.0f));
+            // Get notification data
+            const auto title = current_toast->get_title();
+            const auto content = current_toast->get_content();
+            const auto default_title = current_toast->get_default_title();
+            const auto type = current_toast->get_type();
+            const auto opacity = current_toast->get_fade_percent();
 
-			//SetNextWindowFocus();
-			Begin(window_name, NULL, NOTIFY_TOAST_FLAGS);
+            // Get accent color based on type
+            ImVec4 accent_color;
+            switch (type)
+            {
+            case ImGuiToastType_Success:
+                accent_color = NotifyStyle::SUCCESS_COLOR;
+                break;
+            case ImGuiToastType_Error:
+                accent_color = NotifyStyle::ERROR_COLOR;
+                break;
+            case ImGuiToastType_Warning:
+                accent_color = NotifyStyle::WARNING_COLOR;
+                break;
+            case ImGuiToastType_Info:
+            default:
+                accent_color = NotifyStyle::INFO_COLOR;
+                break;
+            }
+            accent_color.w = opacity;
 
-			// Here we render the toast content
-			{
-				PushTextWrapPos(vp_size.x / 3.f); // We want to support multi-line text, this will wrap the text after 1/3 of the screen width
+            // Window setup
+            char window_name[50];
+            sprintf_s(window_name, "##TOAST%d", i);
 
-				bool was_title_rendered = false;
+            ImVec4 bg_color = NotifyStyle::BG_COLOR;
+            bg_color.w *= opacity;
 
-				// If an icon is set
-				if (!NOTIFY_NULL_OR_EMPTY(icon))
-				{
-					//Text(icon); // Render icon text
-					TextColored(text_color, icon);
-					was_title_rendered = true;
-				}
+            ImGui::PushStyleColor(ImGuiCol_WindowBg, bg_color);
 
-				// If a title is set
-				if (!NOTIFY_NULL_OR_EMPTY(title))
-				{
-					// If a title and an icon is set, we want to render on same line
-					if (!NOTIFY_NULL_OR_EMPTY(icon))
-						SameLine();
+            ImGui::SetNextWindowPos(
+                ImVec2(vp_size.x - NotifyStyle::NOTIFY_MARGIN, vp_size.y - height),
+                ImGuiCond_Always,
+                ImVec2(1.0f, 1.0f)
+            );
 
-					Text(title); // Render title text
-					was_title_rendered = true;
-				}
-				else if (!NOTIFY_NULL_OR_EMPTY(default_title))
-				{
-					if (!NOTIFY_NULL_OR_EMPTY(icon))
-						SameLine();
+            ImGui::SetNextWindowSize(ImVec2(NotifyStyle::NOTIFY_WIDTH, 0), ImGuiCond_Always);
 
-					Text(default_title); // Render default title text (ImGuiToastType_Success -> "Success", etc...)
-					was_title_rendered = true;
-				}
+            ImGui::Begin(window_name, NULL,
+                ImGuiWindowFlags_NoDecoration |
+                ImGuiWindowFlags_NoMove |
+                ImGuiWindowFlags_NoSavedSettings |
+                ImGuiWindowFlags_NoFocusOnAppearing |
+                ImGuiWindowFlags_NoNav |
+                ImGuiWindowFlags_AlwaysAutoResize
+            );
 
-				// In case ANYTHING was rendered in the top, we want to add a small padding so the text (or icon) looks centered vertically
-				if (was_title_rendered && !NOTIFY_NULL_OR_EMPTY(content))
-				{
-					//SetCursorPosY(GetCursorPosY() + 5.f); // Must be a better way to do this!!!!
-				}
+            // Draw accent bar on the left
+            ImDrawList* draw_list = ImGui::GetWindowDrawList();
+            ImVec2 window_pos = ImGui::GetWindowPos();
+            ImVec2 window_size = ImGui::GetWindowSize();
 
-				// If a content is set
-				if (!NOTIFY_NULL_OR_EMPTY(content))
-				{
-					if (was_title_rendered)
-					{
-#ifdef NOTIFY_USE_SEPARATOR
-						Separator();
-#endif
-					}
+            draw_list->AddRectFilled(
+                window_pos,
+                ImVec2(window_pos.x + 8.0f, window_pos.y + window_size.y),
+                ImGui::GetColorU32(accent_color),
+                NotifyStyle::NOTIFY_ROUNDING,
+                ImDrawFlags_RoundCornersLeft
+            );
 
-					Text(content); // Render content text
-				}
+            // Content
+            ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 8.0f);
 
-				PopTextWrapPos();
-			}
+            ImGui::BeginGroup();
 
-			// Save height for next toasts
-			height -= GetWindowHeight() + NOTIFY_PADDING_MESSAGE_Y;
+            bool has_title = false;
 
-			// End
-			End();
-		}
-	}
+            if (!NOTIFY_NULL_OR_EMPTY(title))
+            {
+                ImVec4 title_color = NotifyStyle::TITLE_COLOR;
+                title_color.w = opacity;
+                ImGui::PushStyleColor(ImGuiCol_Text, title_color);
+                ImGui::Text("%s", title);
+                ImGui::PopStyleColor();
+                has_title = true;
+            }
+            else if (!NOTIFY_NULL_OR_EMPTY(default_title))
+            {
+                ImVec4 title_color = NotifyStyle::TITLE_COLOR;
+                title_color.w = opacity;
+                ImGui::PushStyleColor(ImGuiCol_Text, title_color);
+                ImGui::Text("%s", default_title);
+                ImGui::PopStyleColor();
+                has_title = true;
+            }
+
+            // Content text
+            if (!NOTIFY_NULL_OR_EMPTY(content))
+            {
+                if (has_title)
+                {
+                    ImGui::Spacing();
+                }
+
+                ImVec4 content_color = NotifyStyle::TEXT_COLOR;
+                content_color.w = opacity;
+                ImGui::PushStyleColor(ImGuiCol_Text, content_color);
+                ImGui::PushTextWrapPos(NotifyStyle::NOTIFY_WIDTH - NotifyStyle::MNOTIFY_PADDING_X * 2 - 12.0f);
+                ImGui::TextWrapped("%s", content);
+                ImGui::PopTextWrapPos();
+                ImGui::PopStyleColor();
+            }
+
+            ImGui::EndGroup();
+
+            // Update height for next notification
+            height += ImGui::GetWindowHeight() + NotifyStyle::NOTIFY_SPACING;
+
+            ImGui::End();
+            ImGui::PopStyleColor(); // WindowBg
+        }
+
+        ImGui::PopStyleVar(3);
+    }
+
+    // Fonction helper pour ajouter une notification facilement
+    inline void AddNotification(ImGuiToastType type, const char* title, const char* content, int duration = 3000)
+    {
+        ImGuiToast toast(type, duration);
+        toast.set_title(title);
+        toast.set_content(content);
+
+        notifications.push_back(toast);
+    }
 
 	/// <summary>
 	/// Adds font-awesome font, must be called ONCE on initialization

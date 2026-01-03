@@ -83,14 +83,12 @@ void WorldEventESP::WorldEventESP::Tick()
 			temp.push_back(data);
 		}
 
-
 		{
 			std::lock_guard<std::mutex> lock(RenderMutex);
 			RenderEvents.swap(temp);
 		}
 
 		std::this_thread::sleep_for(std::chrono::milliseconds(5));
-
 	}
 }
 

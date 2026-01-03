@@ -71,92 +71,173 @@ void GameThreads::GameEngine::Tick()
 		Cache::CameraCache = Cache::CameraManager->CameraCache();
 		//std::cout << "CameraCache Pointer -> " << Cache::CameraCache << std::endl;
 
-		uintptr_t GameState = read<uintptr_t>(reinterpret_cast<uintptr_t>(Cache::GameState));
-		//uintptr_t ShipService = GameState + Offsets::AthenaGameState::ShipService;
-
-		//if (!SDK::UClass->IsPointerValid(ShipService)) {
-		////	std::cout << "ShipService pointer invalid, skipping iteration" << std::endl;
-		//	continue;
-		//}
-
 		std::this_thread::sleep_for(std::chrono::milliseconds(10));
 	}
 }
+
+
+//void GameThreads::GameEngine::WorldLevel()
+//{
+//	static std::unordered_map<int, std::string> NameCache;
+//	static std::unordered_set<uintptr_t> SeenActors;
+//	int tickCounter = 0;                
+//	const int resetEvery = 1000;   
+//
+//	while (true)
+//	{
+//		TArray<SDK::ULevel*> levels = Cache::GWorld->Levels();
+//
+//		for (int i = 0; i < 2; ++i)
+//		{
+//			SDK::ULevel* level = levels.GetById(i);
+//			if (!level) continue;
+//
+//			TArray<SDK::AActor*> actors = level->GetActors();
+//
+//			for (int j = 0; j < actors.Length(); ++j)
+//			{
+//				SDK::AActor* actorPtr = actors.GetById(j);
+//				if (!actorPtr) continue;
+//
+//				uintptr_t actorAddr = reinterpret_cast<uintptr_t>(actorPtr);
+//
+//				if (SeenActors.contains(actorAddr))
+//					continue;
+//
+//				SeenActors.insert(actorAddr);
+//
+//				int index = actorPtr->Index();
+//
+//				auto it = NameCache.find(index);
+//				if (it == NameCache.end())
+//					it = NameCache.emplace(index, Cache::GNames->GetNameByIndex(index)).first;
+//
+//
+//				const std::string& name = it->second;
+//
+//
+//			//	std::cout << name << std::endl;
+//
+//				if (name.find("BP_PlayerPirate_C") != std::string::npos)
+//					Players.push_back({ reinterpret_cast<SDK::AAthenaPlayerCharacter*>(actorPtr), name });
+//				else if (
+//					name.find("BP_SmallShipTemplate_C") != std::string::npos ||
+//					name.find("BP_MediumShipTemplate_C") != std::string::npos ||
+//					name.find("BP_LargeShipTemplate_C") != std::string::npos ||
+//					name.find("BP_SmallShipNetProxy_C") != std::string::npos ||
+//					name.find("BP_MediumShipNetProxy_C") != std::string::npos ||
+//					name.find("BP_LargeShipNetProxy_C") != std::string::npos)
+//					Ships.push_back({ reinterpret_cast<SDK::AShip*>(actorPtr), name });
+//				else if (name.find("BP_Storm") != std::string::npos)
+//					Storm.push_back({ reinterpret_cast<SDK::AStorm*>(actorPtr), name });
+//				else if (
+//					name.find("BP_SkellyFort_RitualSkullCloud_C") != std::string::npos ||
+//					name.find("BP_LegendSkellyFort_SkullCloud_C") != std::string::npos ||
+//					name.find("BP_GhostShips_Signal_Flameheart_NetProxy_C") != std::string::npos ||
+//					name.find("BP_GhostShip_TornadoCloud_C") != std::string::npos ||
+//					name.find("BP_SkellyFort_SkullCloud_C") != std::string::npos ||
+//					name.find("BP_SkellyShip_ShipCloud_C") != std::string::npos ||
+//					name.find("BP_AshenLord_SkullCloud_C") != std::string::npos ||
+//					name.find("BP_ReaperTributeShipNetProxy_C") != std::string::npos ||
+//					name.find("BP_ReapersTributeShipTemplate_C") != std::string::npos)
+//					WorldEvents.push_back({ actorPtr, name });
+//			}
+//		}
+//
+//		tickCounter++;
+//		if (tickCounter >= resetEvery)
+//		{
+//			SeenActors.clear();
+//			tickCounter = 0;
+//		}
+//
+//		std::this_thread::sleep_for(std::chrono::milliseconds(5));
+//	}
+//}
+
 void GameThreads::GameEngine::WorldLevel()
 {
-	static std::unordered_map<int, std::string> NameCache;
-	static std::unordered_set<uintptr_t> SeenActors;
-	int tickCounter = 0;                
-	const int resetEvery = 1000;   
+    while (true)
+    {
+        // Vecteurs temporaires du même type que tes vecteurs globaux
+        std::vector<EntityPlayers> tmpPlayers;
+        std::vector<EntityShips> tmpShips;
+        std::vector<EntityStorm> tmpStorm;
+        std::vector<gWorldEvents> tmpWorldEvents;
+        std::vector<EntitySail> tmpSails;
 
-	while (true)
-	{
-		TArray<SDK::ULevel*> levels = Cache::GWorld->Levels();
+        TArray<SDK::ULevel*> levels = Cache::GWorld->Levels();
 
-		for (int i = 0; i < 2; ++i)
-		{
-			SDK::ULevel* level = levels.GetById(i);
-			if (!level) continue;
+        for (int i = 0; i < 2; ++i)
+        {
+            SDK::ULevel* level = levels.GetById(i);
+            if (!level) continue;
 
-			TArray<SDK::AActor*> actors = level->GetActors();
+            TArray<SDK::AActor*> actors = level->GetActors();
 
-			for (int j = 0; j < actors.Length(); ++j)
-			{
-				SDK::AActor* actorPtr = actors.GetById(j);
-				if (!actorPtr) continue;
+            for (int j = 0; j < actors.Length(); ++j)
+            {
+                SDK::AActor* actorPtr = actors.GetById(j);
+                if (!actorPtr) continue;
 
-				uintptr_t actorAddr = reinterpret_cast<uintptr_t>(actorPtr);
+                int index = actorPtr->Index();
+                std::string name = Cache::GNames->GetNameByIndex(index);
 
-				if (SeenActors.contains(actorAddr))
-					continue;
+                // Players
+                if (name.find("BP_PlayerPirate_C") != std::string::npos)
+                {
+                    tmpPlayers.push_back({ actorPtr, name });
+                }
+                // Ships
+                else if (
+                    name.find("BP_SmallShipTemplate_C") != std::string::npos ||
+                    name.find("BP_MediumShipTemplate_C") != std::string::npos ||
+                    name.find("BP_LargeShipTemplate_C") != std::string::npos ||
+                    name.find("BP_SmallShipNetProxy_C") != std::string::npos ||
+                    name.find("BP_MediumShipNetProxy_C") != std::string::npos ||
+                    name.find("BP_LargeShipNetProxy_C") != std::string::npos)
+                {
+                    tmpShips.push_back({ actorPtr, name });
+                }
+                // Storm
+                else if (name.find("BP_Storm") != std::string::npos)
+                {
+                    tmpStorm.push_back({ actorPtr, name });
+                }
+                // WorldEvents
+                else if (
+                    name.find("BP_SkellyFort_RitualSkullCloud_C") != std::string::npos ||
+                    name.find("BP_LegendSkellyFort_SkullCloud_C") != std::string::npos ||
+                    name.find("BP_GhostShips_Signal_Flameheart_NetProxy_C") != std::string::npos ||
+                    name.find("BP_GhostShip_TornadoCloud_C") != std::string::npos ||
+                    name.find("BP_SkellyFort_SkullCloud_C") != std::string::npos ||
+                    name.find("BP_SkellyShip_ShipCloud_C") != std::string::npos ||
+                    name.find("BP_AshenLord_SkullCloud_C") != std::string::npos ||
+                    name.find("BP_ReaperTributeShipNetProxy_C") != std::string::npos ||
+                    name.find("BP_ReapersTributeShipTemplate_C") != std::string::npos)
+                {
+                    tmpWorldEvents.push_back({ actorPtr, name });
+                }
 
-				SeenActors.insert(actorAddr);
+                else if (name.find("Sail_C") != std::string::npos)
+                {
+                    tmpSails.push_back({ actorPtr, name });
+                } 
+            }
+        }
 
-				int index = actorPtr->Index();
+        // Swap thread-safe pour que ton thread Render puisse accéder aux vecteurs
+        {
+            static std::mutex RenderMutex; // mettre static ou membre de classe
+            std::lock_guard<std::mutex> lock(RenderMutex);
 
-				auto it = NameCache.find(index);
-				if (it == NameCache.end())
-					it = NameCache.emplace(index, Cache::GNames->GetNameByIndex(index)).first;
+            Players.swap(tmpPlayers);
+            Ships.swap(tmpShips);
+            Storm.swap(tmpStorm);
+            WorldEvents.swap(tmpWorldEvents);
+            Sails.swap(tmpSails);
+        }
 
-
-				const std::string& name = it->second;
-
-
-			//	std::cout << name << std::endl;
-
-				if (name.find("BP_PlayerPirate_C") != std::string::npos)
-					Players.push_back({ reinterpret_cast<SDK::AAthenaPlayerCharacter*>(actorPtr), name });
-				else if (
-					name.find("BP_SmallShipTemplate_C") != std::string::npos ||
-					name.find("BP_MediumShipTemplate_C") != std::string::npos ||
-					name.find("BP_LargeShipTemplate_C") != std::string::npos ||
-					name.find("BP_SmallShipNetProxy_C") != std::string::npos ||
-					name.find("BP_MediumShipNetProxy_C") != std::string::npos ||
-					name.find("BP_LargeShipNetProxy_C") != std::string::npos)
-					Ships.push_back({ reinterpret_cast<SDK::AShip*>(actorPtr), name });
-				else if (name.find("BP_Storm") != std::string::npos)
-					Storm.push_back({ reinterpret_cast<SDK::AStorm*>(actorPtr), name });
-				else if (
-					name.find("BP_SkellyFort_RitualSkullCloud_C") != std::string::npos ||
-					name.find("BP_LegendSkellyFort_SkullCloud_C") != std::string::npos ||
-					name.find("BP_GhostShips_Signal_Flameheart_NetProxy_C") != std::string::npos ||
-					name.find("BP_GhostShip_TornadoCloud_C") != std::string::npos ||
-					name.find("BP_SkellyFort_SkullCloud_C") != std::string::npos ||
-					name.find("BP_SkellyShip_ShipCloud_C") != std::string::npos ||
-					name.find("BP_AshenLord_SkullCloud_C") != std::string::npos ||
-					name.find("BP_ReaperTributeShipNetProxy_C") != std::string::npos ||
-					name.find("BP_ReapersTributeShipTemplate_C") != std::string::npos)
-					WorldEvents.push_back({ actorPtr, name });
-			}
-		}
-
-		tickCounter++;
-		if (tickCounter >= resetEvery)
-		{
-			SeenActors.clear();
-			tickCounter = 0;
-		}
-
-		std::this_thread::sleep_for(std::chrono::milliseconds(5));
-	}
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
 }

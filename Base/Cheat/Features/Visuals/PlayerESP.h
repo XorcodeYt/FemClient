@@ -1,16 +1,19 @@
 #pragma once
+#define NOMINMAX
 #include "../../Core/Threads/game.h"
 #include "../CheatConfig.h"
 #include <imgui_notify.h>
 #include <thread>
-#include <atomic>
+#include <vector>
+#include <mutex>
+#include <cfloat>
 #include <algorithm>
+#include <cstdint>
 
 
 namespace PlayerESP
 {
-
-    struct PlayerRenderData
+	struct PlayerRenderData
     {
         SDK::AAthenaPlayerCharacter* pawn;
         Vector2 screen;

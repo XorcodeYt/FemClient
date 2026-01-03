@@ -6,6 +6,7 @@
 namespace SDK {
 	class UWorld;
 	class FNameEntry;
+	class TUObjectArray;
 	class UGameInstance;
 	class ULevel;
 	class UPlayer;
@@ -25,7 +26,7 @@ namespace Cache
 {
 	inline SDK::UWorld* GWorld;
 	inline SDK::FNameEntry* GNames;
-	inline uintptr_t GObjects;
+	inline SDK::TUObjectArray* GObjects;
 
 	inline SDK::UGameInstance* OwningGameInstance;
 	inline SDK::AGameState* GameState;

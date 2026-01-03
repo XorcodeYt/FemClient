@@ -1,6 +1,7 @@
 #pragma once
 #include "Aimbot/weapon.h"
 #include "Misc/WeaponMods.h"
+#include "Misc/WireframeSail.h"
 #include "Exploits/aircontrol.h"
 #include "Exploits/FovChanger.h"
 #include "Exploits/AntiAFK.h"

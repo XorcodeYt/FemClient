@@ -36,219 +36,260 @@ bool PlayerESP::PlayerESP::CanExecute()
 
 void PlayerESP::PlayerESP::Tick()
 {
-	while (running)
-	{
-		std::vector<PlayerRenderData> temp;
+    std::vector<PlayerRenderData> temp;
+    temp.reserve(32);
 
-		if (!this->CanExecute())
-		{
-			temp.clear();
-			std::this_thread::sleep_for(std::chrono::milliseconds(5));
-			continue;
-		}
+    while (running)
+    {
+        temp.clear();
 
+        if (!this->CanExecute())
+        {
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            continue;
+        }
 
+        const auto camCache = Cache::CameraCache;
+        const auto camMgr = Cache::CameraManager;
 
-		auto PController = reinterpret_cast<SDK::APlayerController*>(Cache::PlayerController);
+        if (!camCache || !camMgr)
+        {
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            continue;
+        }
 
+        const Vector3 camLoc = camCache->POV.Location;
+        const Vector3 camRot = camCache->POV.Rotation;
+        const float camFov = camMgr->GetDefaultFOV();
+        const auto localPawn = Cache::AcknoledgedPawn;
 
-		auto camCache = Cache::CameraCache;
-		auto camMgr = Cache::CameraManager;
-		auto rootComp = Cache::RootComponent;
+        if (!SDK::UClass->IsFloatValid(camFov))
+        {
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            continue;
+        }
 
-		if (!camCache || !camMgr || !rootComp)
-			continue;
+        for (const auto& p : Players)
+        {
+            if (p.actor == localPawn) continue;
 
-		Vector3 camLoc = camCache->POV.Location;
-		Vector3 camRot = camCache->POV.Rotation;
-		float camFov = camMgr->GetDefaultFOV();
+            auto player = reinterpret_cast<SDK::AAthenaPlayerCharacter*>(p.actor);
+            auto root = player->RootComponent();
+            if (!root) continue;
 
-		for (auto& p : Players)
-		{
-			if (p.actor == Cache::AcknoledgedPawn) continue;
+            auto mesh = player->Mesh();
+            if (!mesh) continue;
 
-			auto player = reinterpret_cast<SDK::AAthenaPlayerCharacter*>(p.actor);
+            auto playerstate = player->PlayerState();
+            if (!playerstate) continue;
 
+            auto healthcomponent = player->HealthComponent();
+            if (!healthcomponent) continue;
 
-			if (!SDK::UClass->IsFloatValid(camFov)) continue;
+            auto wieldeditem = player->WieldedItemComponent();
 
+            PlayerRenderData data;
+            data.Loc = camLoc;
+            data.Rot = camRot;
+            data.FOV = camFov;
+            data.Mesh = mesh;
+            data.root = root;
+            data.pawn = player;
+            data.health = healthcomponent->CurrentHealthInfo().Health;
+            data.maxHealth = healthcomponent->MaxHealth();
+            data.name = playerstate->PlayerName().ToString();
 
-			PlayerRenderData data;
+            if (wieldeditem)
+            {
+                auto currentlyWieldeditem = wieldeditem->CurrentlyWieldedItem();
+                if (currentlyWieldeditem)
+                {
+                    int weaponindex = currentlyWieldeditem->Index();
+                    std::string wieldedItemName = Cache::GNames->GetNameByIndex(weaponindex);
+                    data.wieldeditemname = SDK::UClass->ItemBlueprintToName(wieldedItemName);
+                }
+            }
 
+            temp.push_back(std::move(data));
+        }
 
-			SDK::USceneComponent* root = player->RootComponent();
+        {
+            std::lock_guard<std::mutex> lock(RenderMutex);
+            RenderPlayers.swap(temp);
+        }
 
-			SDK::APlayerState* playerstate = player->PlayerState();
-			FString name = playerstate->PlayerName();
+        std::cout << Players.size() << "\n";
 
-			Vector3 worldPos = root->WorldLocation();
-
-			SDK::USkeletalMeshComponent* mesh = player->Mesh();
-
-
-			SDK::UHealthComponent* healthcomponent = player->HealthComponent();
-			float MaxHealth = healthcomponent->MaxHealth();
-			SDK::FCurrentHealthInfo healthinfo = healthcomponent->CurrentHealthInfo();
-
-
-			SDK::UWieldedItemComponent* wieldeditem = player->WieldedItemComponent();
-			SDK::AActor* currentlyWieldeditem = wieldeditem->CurrentlyWieldedItem();
-			int weaponindex = currentlyWieldeditem->Index();
-			std::string WieldedItemName = Cache::GNames->GetNameByIndex(weaponindex);
-			std::string BlueprintName = SDK::UClass->ItemBlueprintToName(WieldedItemName);
-
-		//	SDK::USkeletalMeshComponent* mesh = reinterpret_cast<SDK::USkeletalMeshComponent*>(read<uintptr_t>(reinterpret_cast<uintptr_t>(player) + Offsets::ACharacter::Mesh));
-			if (!mesh) continue;
-
-
-			data.Loc = camLoc;
-			data.Rot = camRot;
-			data.FOV = camFov;
-			data.Mesh = mesh;
-			data.root = root;
-			data.pawn = player;
-			data.health = healthinfo.Health;
-			data.maxHealth = MaxHealth;
-			data.name = name.ToString();
-			data.wieldeditemname = BlueprintName;
-
-
-			temp.push_back(data);
-
-		}
-
-		{
-
-			std::lock_guard<std::mutex> lock(RenderMutex);
-			RenderPlayers.swap(temp);
-		}
-
-		std::this_thread::sleep_for(std::chrono::milliseconds(5));
-	}
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
 }
 
 void PlayerESP::PlayerESP::Render()
 {
-	std::vector<PlayerRenderData> local;
+    std::vector<PlayerRenderData> local;
+    {
+        std::lock_guard<std::mutex> lock(RenderMutex);
+        local = RenderPlayers;
+    }
+    if (local.empty())
+        return;
 
-	{
-		std::lock_guard<std::mutex> lock(RenderMutex);
-		local = RenderPlayers;
-	}
-	auto draw = ImGui::GetBackgroundDrawList();
+    auto draw = ImGui::GetBackgroundDrawList();
 
-	for (auto& player : local)
-	{
+    for (auto& player : local)
+    {
+        if (!player.Mesh || !player.health || !player.pawn)
+            continue;
 
-		float minX = FLT_MAX, maxX = -FLT_MAX;
-		float minY = FLT_MAX, maxY = -FLT_MAX;
-		bool hasValidBones = false;
+        auto mesh = player.Mesh;
+        uint64_t meshPtr = reinterpret_cast<uint64_t>(mesh);
 
-		Vector2 screenPos;
-		Vector3 world = player.root->WorldLocation();
+        Vector2 boneScreen[114];
+        bool boneVisible[114] = {};
 
+        for (int i = 0; i < SDK::PlayerBones::numRequiredBones; i++)
+        {
+            int boneIndex = SDK::PlayerBones::requiredBones[i];
+            Vector3 boneWorld = mesh->GetSocketLocation(meshPtr, boneIndex);
 
+            if (boneWorld.Size() == 0.f)
+                continue;
 
-		if (!WorldToScreen(world, &screenPos, player.Loc, player.Rot, player.FOV))
-			continue;
+            if (WorldToScreen(
+                boneWorld,
+                &boneScreen[boneIndex],
+                player.Loc,
+                player.Rot,
+                player.FOV))
+            {
+                boneVisible[boneIndex] = true;
+            }
+        }
 
+        for (const auto& chain : SDK::PlayerBones::skeleton)
+        {
+            const BYTE* chainBones = chain.first;
+            int chainLength = chain.second;
 
-		float distance = Cache::RootComponent->WorldLocation().Distance(world) / 100;
+            for (int j = 0; j < chainLength - 1; j++)
+            {
+                int a = chainBones[j];
+                int b = chainBones[j + 1];
 
-		if (distance > 600) continue;
+                if (boneVisible[a] && boneVisible[b])
+                {
+                    draw->AddLine(
+                        { boneScreen[a]._x, boneScreen[a]._y },
+                        { boneScreen[b]._x, boneScreen[b]._y },
+                        IM_COL32(255, 0, 0, 255),
+                        2.0f
+                    );
+                }
+            }
+        }
 
-		float scaleFactor = 1.0f;
-		if (distance > 10.0f) {
-			scaleFactor = 10.0f / distance;
-			if (scaleFactor < 0.3f) scaleFactor = 0.3f;
-			if (scaleFactor > 2.0f) scaleFactor = 2.0f;
-		}
+        float minX = FLT_MAX, minY = FLT_MAX;
+        float maxX = -FLT_MAX, maxY = -FLT_MAX;
 
+        bool hasBox = false;
 
-		for (int boneIndex = 0; boneIndex < 114; boneIndex++)
-		{
-			Vector3 boneWorld = player.Mesh->GetSocketLocation(reinterpret_cast<uintptr_t>(player.Mesh), boneIndex);
-			if (boneWorld.Size() == 0) continue;
+        for (int i = 0; i < SDK::PlayerBones::numRequiredBones; i++)
+        {
+            int boneIndex = SDK::PlayerBones::requiredBones[i];
+            if (!boneVisible[boneIndex])
+                continue;
+            const auto& p = boneScreen[boneIndex];
+            minX = std::min(minX, p._x);
+            minY = std::min(minY, p._y);
+            maxX = std::max(maxX, p._x);
+            maxY = std::max(maxY, p._y);
+            hasBox = true;
+        }
 
+        if (!hasBox)
+            continue;
 
-			Vector2 screen;
-			if (!WorldToScreen(boneWorld, &screen, player.Loc, player.Rot, player.FOV))
-				continue;
+        float distance = (player.Loc - player.Loc).Size();
+        distance = std::clamp(distance, 50.f, 2500.f);
 
-			if (screen._x < minX) minX = screen._x;
-			if (screen._x > maxX) maxX = screen._x;
-			if (screen._y < minY) minY = screen._y;
-			if (screen._y > maxY) maxY = screen._y;
+        float thickness = std::clamp(300.f / distance, 0.8f, 2.5f);
+        float padding = std::clamp(200.f / distance, 6.f, 15.f);
 
-			hasValidBones = true;
-		}
+        minX -= padding;
+        minY -= padding;
+        maxX += padding;
+        maxY += padding;
 
-		if (!hasValidBones) continue;
+        float w = maxX - minX;
+        float h = maxY - minY;
 
+        float corner = w * 0.25f;
+        ImU32 color = IM_COL32(255, 0, 0, 255);
 
-		Vector3 rootbone = player.Mesh->GetSocketLocation(reinterpret_cast<uintptr_t>(player.Mesh), 0);
-		Vector2 rootscreen;
-		if (!WorldToScreen(rootbone, &rootscreen, player.Loc, player.Rot, player.FOV))
-			continue;
+        // Top-left
+        draw->AddLine({ minX, minY }, { minX + corner, minY }, color, thickness);
+        draw->AddLine({ minX, minY }, { minX, minY + corner }, color, thickness);
 
-		Vector3 headbone = player.Mesh->GetSocketLocation(reinterpret_cast<uintptr_t>(player.Mesh), 10);
-		Vector2 headscreen;
-		if (!WorldToScreen(headbone, &headscreen, player.Loc, player.Rot, player.FOV))
-			continue;
+        // Top-right
+        draw->AddLine({ maxX, minY }, { maxX - corner, minY }, color, thickness);
+        draw->AddLine({ maxX, minY }, { maxX, minY + corner }, color, thickness);
 
+        // Bottom-left
+        draw->AddLine({ minX, maxY }, { minX + corner, maxY }, color, thickness);
+        draw->AddLine({ minX, maxY }, { minX, maxY - corner }, color, thickness);
 
-		float BoxHeight = abs(headscreen._y - rootscreen._y);
-		float BoxWidth = BoxHeight * 0.75f;
+        // Bottom-right
+        draw->AddLine({ maxX, maxY }, { maxX - corner, maxY }, color, thickness);
+        draw->AddLine({ maxX, maxY }, { maxX, maxY - corner }, color, thickness);
 
-		float basePadding = 15.0f;
-		float baseCornerLength = 20.0f;
-		float padding = basePadding * scaleFactor;
-		float cornerLength = baseCornerLength * scaleFactor;
+        float nameOffsetY = std::clamp(100.f / distance, 8.f, 20.f);
+        std::string playerName = player.name;
+        ImVec2 textSize = ImGui::CalcTextSize(playerName.c_str());
+        float textX = minX + (w / 2.0f) - (textSize.x / 2.0f);
+        float textY = minY - nameOffsetY - textSize.y;
 
-		minX -= padding;
-		maxX += padding;
-		minY -= padding;
-		maxY += padding;
+        draw->AddText(ImVec2(textX + 1, textY + 1), IM_COL32(0, 0, 0, 255), playerName.c_str());
+        draw->AddText(ImVec2(textX, textY), IM_COL32(255, 255, 255, 255), playerName.c_str());
 
-		float thickness = 2.0f;
-		ImU32 color = IM_COL32(255, 0, 0, 255);
+        float scaleFactor = 10.0f / distance;
+        float healthBarWidth = (maxX - minX) * 0.8f;
+        float healthBarHeight = 25.0f * scaleFactor;
+        float healthBarX = minX + healthBarWidth * 0.1f;
 
-		if (config::Visuals::Box) {
-			draw->AddLine(ImVec2(minX, minY), ImVec2(minX + cornerLength, minY), color, thickness);
-			draw->AddLine(ImVec2(minX, minY), ImVec2(minX, minY + cornerLength), color, thickness);
+        float healthBarPadding = std::clamp(150.f / distance, 3.f, 10.f);
+        float healthBarY = maxY + healthBarPadding;
+        float healthPercent = player.health / 100;
 
-			draw->AddLine(ImVec2(maxX, minY), ImVec2(maxX - cornerLength, minY), color, thickness);
-			draw->AddLine(ImVec2(maxX, minY), ImVec2(maxX, minY + cornerLength), color, thickness);
+        if (healthPercent > 1.0f) healthPercent = 1.0f;
+        if (healthPercent < 0.0f) healthPercent = 0.0f;
+        ImU32 healthColor;
 
-			draw->AddLine(ImVec2(minX, maxY), ImVec2(minX + cornerLength, maxY), color, thickness);
-			draw->AddLine(ImVec2(minX, maxY), ImVec2(minX, maxY - cornerLength), color, thickness);
+        if (healthPercent > 0.6f)
+            healthColor = IM_COL32(0, 255, 0, 255);
+        else if (healthPercent > 0.3f)
+            healthColor = IM_COL32(255, 165, 0, 255);
+        else
+            healthColor = IM_COL32(255, 0, 0, 255);
 
-			draw->AddLine(ImVec2(maxX, maxY), ImVec2(maxX - cornerLength, maxY), color, thickness);
-			draw->AddLine(ImVec2(maxX, maxY), ImVec2(maxX, maxY - cornerLength), color, thickness);
-		}
+        draw->AddRectFilled(
+            ImVec2(healthBarX, healthBarY),
+            ImVec2(healthBarX + healthBarWidth, healthBarY + healthBarHeight),
+            IM_COL32(0, 0, 0, 180)
+        );
 
+        draw->AddRectFilled(
+            ImVec2(healthBarX, healthBarY),
+            ImVec2(healthBarX + (healthBarWidth * healthPercent), healthBarY + healthBarHeight),
+            healthColor
+        );
 
-		FLinearColor TextColor = FLinearColor(0, 255, 0, 255);
-
-
-		auto clean = [](const std::string& s)
-			{
-				return std::string(s.c_str());
-			};
-
-		std::string textBuilt =
-			clean(player.name) + " [" +
-			std::to_string((int)distance) + "m] | " +
-			clean(player.wieldeditemname);
-
-		Render::kh->Text(rootscreen._x - 25, rootscreen._y, TextColor, textBuilt);
-
-		float procentage = FMath::Clamp((player.health / player.maxHealth) * 100.0f, 0.0f, 100.0f);
-		float animatedHealth = 0.05f;
-		Render::kh->DrawHealthBar(rootscreen._x - BoxWidth / 2, rootscreen._y + 15, BoxWidth, 4, procentage);
-
-	}
-
-
-
+        draw->AddRect(
+            ImVec2(healthBarX, healthBarY),
+            ImVec2(healthBarX + healthBarWidth, healthBarY + healthBarHeight),
+            IM_COL32(255, 0, 0, 0),
+            0.0f,
+            0,
+            1.0f
+        );
+    }
 }

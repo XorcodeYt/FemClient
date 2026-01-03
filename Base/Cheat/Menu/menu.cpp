@@ -224,6 +224,9 @@ void RenderTabContent() {
         ImGui::Checkbox("Enable Fast Shoot", &config::WeaponMods::FastShoot);
         ImGui::Checkbox("Enable Fast Zoom", &config::WeaponMods::FastZoom);
         ImGui::Checkbox("Enable Fast Reload", &config::WeaponMods::FastReload);
+        ImGui::Checkbox("Enable Custom Bullet Color", &config::WeaponMods::BulletColorEnabled);
+        ImGui::ColorEdit4("Color", (float*)&config::WeaponMods::BulletColor);
+        ImGui::Checkbox("Enable Bullet Tracer", &config::WeaponMods::BullerTracer);
 
         ImGui::EndDisabled();
         
@@ -280,8 +283,24 @@ void RenderTabContent() {
     }
 
     case 5:
-        break;
+    {
+        static bool WireframeSails = false;
 
+        if (ImGui::Checkbox("Enable Wireframe Sails", &config::Misc::WireframeSailsEnabled))
+        {
+            if (config::Misc::WireframeSailsEnabled && !WireframeSails)
+            {
+                WireframeSail::wireframeSail->OnStart();
+            }
+            else if (!config::Misc::WireframeSailsEnabled && WireframeSails)
+            {
+                WireframeSail::wireframeSail->OnStop();
+            }
+
+            WireframeSails = config::Misc::WireframeSailsEnabled;
+        }
+        break;
+    }
     case 6:
         ImGui::Text("If you are using a AZERTY keyboard check this");
         ImGui::Checkbox("Enable Keyboard Mode", &config::Settings::KeyboardMode);
