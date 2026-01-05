@@ -1,5 +1,6 @@
 #pragma once
 #include "Aimbot/weapon.h"
+#include "Aimbot/cannon.h"
 #include "Misc/WeaponMods.h"
 #include "Misc/WireframeSail.h"
 #include "Exploits/aircontrol.h"
@@ -9,3 +10,4 @@
 #include "Visuals/ShipESP.h"
 #include "Visuals/StormESP.h"
 #include "Visuals/WorldEventsESP.h"
+#include "Misc/WorldEditor.h"

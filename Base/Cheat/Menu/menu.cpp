@@ -242,6 +242,19 @@ void RenderTabContent() {
             prevWPNAimbot = config::WeaponMods::Aimbot;
         }
 
+
+        static bool prevCANAimbot = false;
+
+        if (ImGui::Checkbox("Enable Cannon Aimbot", &config::WeaponMods::CannonAimbot))
+        {
+            if (config::WeaponMods::CannonAimbot && !prevCANAimbot)
+                CannonAimbot::CANAimbot->OnStart();
+            else if (!config::WeaponMods::CannonAimbot && prevCANAimbot)
+                CannonAimbot::CANAimbot->OnStop();
+
+            prevCANAimbot = config::WeaponMods::CannonAimbot;
+        }
+
         break;
     }
 
@@ -299,6 +312,34 @@ void RenderTabContent() {
 
             WireframeSails = config::Misc::WireframeSailsEnabled;
         }
+
+
+        static bool WorldEditor = false;
+
+        if (ImGui::Checkbox("Enable World Editor", &config::Misc::WorldSettingChanger))
+        {
+            if (config::Misc::WorldSettingChanger && !WorldEditor)
+            {
+                WorldEditor::worldeditor->OnStart();
+            }
+            else if (!config::Misc::WorldSettingChanger && WorldEditor)
+            {
+                WorldEditor::worldeditor->OnStop();
+            }
+
+            WorldEditor = config::Misc::WorldSettingChanger;
+        }
+
+
+        ImGui::Checkbox("Enable Time Changer", &config::Misc::TimeChanger);
+        ImGui::SliderFloat("Time Value", &config::Misc::timevalue, 0.f, 24.f);
+        ImGui::Checkbox("Enable No Fog", &config::Misc::RemoveFog);
+        ImGui::Checkbox("Enable No Sky", &config::Misc::RemoveSky);
+        ImGui::Checkbox("Enable No Clouds", &config::Misc::RemoveClouds);
+        ImGui::Checkbox("Enable No Underwater Fog", &config::Misc::RemoveUnderwaterFog);
+
+
+
         break;
     }
     case 6:

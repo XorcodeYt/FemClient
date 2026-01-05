@@ -10,6 +10,11 @@
 #include <vector2.h>
 #include <color.h>
 
+#define _USE_MATH_DEFINES
+#include <math.h>
+#include <complex>
+
+
 // driver
 #include "../../Cheat/Core/Driver/driver.h"
 #include "../Log/ts.h"
@@ -28,7 +33,7 @@ inline _CDriver* CDriver;
 
 namespace Offsets
 {
-    inline bool useXbx = false; //idk if we ll keep that its shitty as hell
+    inline bool useXbx = true; //idk if we ll keep that its shitty as hell
 
     static const uintptr_t SteamGWorld = 0x8DC7290;
     static const uintptr_t SteamGNames = 0x8CEB418;
@@ -959,10 +964,55 @@ namespace SDK
         };
     }
 
+
+
+
+    // ScriptStruct Engine.ColorMaterialInput
+// Size: 0x40 (Inherited: 0x38)
+    struct FColorMaterialInput {
+        char UseConstant : 1; // 0x38(0x01)
+        char UnknownData_38_1 : 7; // 0x38(0x01)
+        char UnknownData_39[0x3]; // 0x39(0x03)
+        struct FColor Constant; // 0x3c(0x04)
+    };
+
+    class UMaterialInterface : public UObject
+    {
+    public:
+    };
+
+    class UMaterial : public UMaterialInterface
+    {
+    public:
+        bool SetMaterialDomain(bool New)
+        {
+            return write<bool>(reinterpret_cast<uintptr_t>(this) + 0x2e8, New);
+        }
+
+        bool MaterialDomain()
+        {
+            return read<bool>(reinterpret_cast<uintptr_t>(this) + 0x2e8);
+        }
+
+
+    };
+
+
     class USkeletalMeshComponent
     {
     public:
         Vector3 GetSocketLocation(uint64_t UMeshComponent, int32_t BoneIndex);
+        UMaterial* CustomDepthMaterial()
+        {
+            auto base = reinterpret_cast<uintptr_t>(this);
+            auto addr = read<uintptr_t>(base + 0x5f8);
+            return reinterpret_cast<UMaterial*>(addr);
+        }
+
+        bool Wireframe(bool New)
+        {
+            return write<bool>(reinterpret_cast<uintptr_t>(this) + 0x660, New);
+        }
 
     };
 
@@ -1040,6 +1090,13 @@ namespace SDK
         {
             auto base = reinterpret_cast<uintptr_t>(this);
             auto addr = read<Vector3>(base + Offsets::USceneComponent::WorldRotation);
+            return addr;
+        }
+
+        Vector3 SetWorldRotation(Vector3 New)
+        {
+            auto base = reinterpret_cast<uintptr_t>(this);
+            auto addr = write<Vector3>(base + Offsets::USceneComponent::WorldRotation, New);
             return addr;
         }
 
@@ -1352,6 +1409,100 @@ namespace SDK
     };
 
 
+
+
+
+    class ULightingControllerSettings
+    {
+    public:
+        float SetFogUnderwaterMaxOpacityStatic(float New)
+        {
+            return write<float>(reinterpret_cast<uintptr_t>(this) + 0x308, New);
+        }
+        float SetFogUnderwaterScatterExpStatic(float New)
+        {
+            return write<float>(reinterpret_cast<uintptr_t>(this) + 0x30c, New);
+        }
+
+        uintptr_t SetCloudSkylightScaleCurve(uintptr_t New)
+        {
+            return write<uintptr_t>(reinterpret_cast<uintptr_t>(this) + 0x130, New); // CloudSkylightScaleCurve
+        }
+        uintptr_t SetCloudRimlightScaleCurve(uintptr_t New)
+        {
+            return write<uintptr_t>(reinterpret_cast<uintptr_t>(this) + 0x128, New); // CloudRimlightScaleCurve
+        }
+        uintptr_t SetCloudSunlightScaleCurve(uintptr_t New)
+        {
+            return write<uintptr_t>(reinterpret_cast<uintptr_t>(this) + 0x138, New); // CloudSunlightScaleCurve
+        }
+        uintptr_t SetCloudGlobalPressureCurve(uintptr_t New)
+        {
+            return write<uintptr_t>(reinterpret_cast<uintptr_t>(this) + 0x140, New); // CloudGlobalPressureCurve
+        }
+
+        uintptr_t SetSkyLightIntensityCurve(uintptr_t New)
+        {
+            return write<uintptr_t>(reinterpret_cast<uintptr_t>(this) + 0x78, New); // CloudGlobalPressureCurve
+        }
+
+        uintptr_t SetSkyDomeAuraBrightnessCurve(uintptr_t New)
+        {
+            return write<uintptr_t>(reinterpret_cast<uintptr_t>(this) + 0xa0, New); // CloudGlobalPressureCurve
+        }
+
+        uintptr_t SetFogMaxOpacityCurve(uintptr_t New)
+        {
+            return write<uintptr_t>(reinterpret_cast<uintptr_t>(this) + 0xC0, New); // FogMaxOpacityCurve
+        }
+
+
+    };
+
+    class USkyLightComponent
+    {
+    public:
+        void SetOcclusionTint(uintptr_t SkyLight, FColor New)
+        {
+            write<FColor>(SkyLight + 0x324, New);
+        }
+    };
+
+    class ALightingController : public AActor
+    {
+    public:
+        TArray<ULightingControllerSettings*> LightingSettings()
+        {
+            TArray<ULightingControllerSettings*> arr;
+            arr.Base = reinterpret_cast<uintptr_t>(this) + 0x6d8;
+            return arr;
+        }
+
+        bool SetFixedTimeOfDay(bool New)
+        {
+            return write<bool>(reinterpret_cast<uintptr_t>(this) + 0x700, New);
+        }
+
+        float SetTime(float New)
+        {
+            return write<float>(reinterpret_cast<uintptr_t>(this) + 0x6f8, New);
+        }
+
+        USkyLightComponent* SkyLight()
+        {
+            auto base = reinterpret_cast<uintptr_t>(this);
+            auto addr = read<uintptr_t>(base + 0x7a0);
+            return reinterpret_cast<USkyLightComponent*>(addr);
+        }
+
+        void SetSkyLight(uintptr_t New)
+        {
+            auto base = reinterpret_cast<uintptr_t>(this);
+            auto addr = base + 0x7a0;
+            write<uintptr_t>(addr, New);
+        }
+    };
+
     class AAthenaPlayerCharacter : public AAthenaCharacter
     {
     public:
@@ -1495,9 +1646,9 @@ namespace SDK
         bool IsFRotatorValid(FRotator Rotator);
         bool IsFloatValid(float flt);
 
-        void PrintVec3(float x, float y, float z)
+        void PrintVec3(Vector3 u)
         {
-            printf("X: %.2f | Y: %.2f | Z: %.2f\n", x, y, z);
+            printf("X: %.2f | Y: %.2f | Z: %.2f\n", u.x, u.y, u.z);
         }
 
         std::string EventNameFromBluePrint(const std::string& name)
@@ -1582,6 +1733,70 @@ namespace SDK
         }
 
 
+        inline void SetCurveLinearColorDefault(uintptr_t curvePtr, const FLinearColor& color)
+        {
+            if (!curvePtr)
+                return;
+
+            // FloatCurves[4] start at offset 0x30 in UE4.1 UCurveLinearColor
+            uintptr_t floatCurveBase = read<uintptr_t>(curvePtr + 0x30);
+
+            // Offsets of DefaultValue inside each FRichCurve
+            uintptr_t defaultROffset = floatCurveBase + 0x70;         // R
+            uintptr_t defaultGOffset = floatCurveBase + 0x78 + 0x70;  // G
+            uintptr_t defaultBOffset = floatCurveBase + 0x78 * 2 + 0x70; // B
+            uintptr_t defaultAOffset = floatCurveBase + 0x78 * 3 + 0x70; // A
+
+            write<float>(defaultROffset, color.R);
+            write<float>(defaultGOffset, color.G);
+            write<float>(defaultBOffset, color.B);
+            write<float>(defaultAOffset, color.A);
+        }
+
+        void SetCurveFloatValue(uintptr_t curveptr, float value)
+        {
+            if (!curveptr) return;
+
+            uintptr_t addr = curveptr + 0x30;
+
+            FRichCurve rc = read<FRichCurve>(curveptr);
+
+            std::cout << rc.Keys.Data() << std::endl;
+            if (!rc.Keys.Data()) return;
+
+            rc.DefaultValue = value;
+
+            write<FRichCurve>(addr, rc);
+        }
+
+        inline void SetCurveFloatDefaultValue(uintptr_t curvePtr, float value)
+        {
+            if (!curvePtr)
+                return;
+
+            uintptr_t floatCurveAddr = curvePtr + 0x30; // FloatCurve offset inside UCurveFloat
+            uintptr_t defaultValueAddr = floatCurveAddr + 0x70; // DefaultValue offset inside FRichCurve
+
+            write<float>(defaultValueAddr, value);
+        }
+
+        void SetCurveChannel(uintptr_t richCurveAddr, float value)
+        {
+            TArray<FRichCurveKey> keys;
+            keys.Base = richCurveAddr + 0x60;
+
+            if (!keys.Data() || keys.Length() <= 0)
+                return;
+
+            for (int i = 0; i < keys.Length(); ++i)
+            {
+                uintptr_t keyAddr =
+                   read<uintptr_t>(keys.Data()) + i * sizeof(FRichCurveKey);
+
+                write<float>(keyAddr + 0x08, value); // FRichCurveKey::Value
+            }
+        }
+
     };
 
     inline _UClass* UClass;
@@ -1597,6 +1812,239 @@ namespace SDK
 
     inline FNameEntry* FName;
 }
+
+namespace CannonAimbotLogicCache
+{
+    inline Vector3 ClosestShipSpeed;
+    inline Vector3 TargetPosition;
+    inline Vector3 TargetNewPos;
+}
+
+
+namespace OutSDK
+{
+    class CannonPred
+    {
+    public:
+        void SolveQuartic(const std::complex<float> coefficients[5], std::complex<float> roots[4]) {
+            const std::complex<float> a = coefficients[4];
+            const std::complex<float> b = coefficients[3] / a;
+            const std::complex<float> c = coefficients[2] / a;
+            const std::complex<float> d = coefficients[1] / a;
+            const std::complex<float> e = coefficients[0] / a;
+            const std::complex<float> Q1 = c * c - 3.f * b * d + 12.f * e;
+            const std::complex<float> Q2 = 2.f * c * c * c - 9.f * b * c * d + 27.f * d * d + 27.f * b * b * e - 72.f * c * e;
+            const std::complex<float> Q3 = 8.f * b * c - 16.f * d - 2.f * b * b * b;
+            const std::complex<float> Q4 = 3.f * b * b - 8.f * c;
+            const std::complex<float> Q5 = std::pow(Q2 / 2.f + std::sqrt(Q2 * Q2 / 4.f - Q1 * Q1 * Q1), 1.f / 3.f);
+            const std::complex<float> Q6 = (Q1 / Q5 + Q5) / 3.f;
+            const std::complex<float> Q7 = 2.f * std::sqrt(Q4 / 12.f + Q6);
+            roots[0] = (-b - Q7 - std::sqrt(4.f * Q4 / 6.f - 4.f * Q6 - Q3 / Q7)) / 4.f;
+            roots[1] = (-b - Q7 + std::sqrt(4.f * Q4 / 6.f - 4.f * Q6 - Q3 / Q7)) / 4.f;
+            roots[2] = (-b + Q7 - std::sqrt(4.f * Q4 / 6.f - 4.f * Q6 + Q3 / Q7)) / 4.f;
+            roots[3] = (-b + Q7 + std::sqrt(4.f * Q4 / 6.f - 4.f * Q6 + Q3 / Q7)) / 4.f;
+        }
+
+
+        FRotator ToFRotator(Vector3 vec)
+        {
+            FRotator rot;
+            float RADPI = (float)(180 / M_PI);
+            rot.Yaw = (float)(atan2f(vec.y, vec.x) * RADPI);
+            rot.Pitch = (float)atan2f(vec.z, sqrt((vec.x * vec.x) + (vec.y * vec.y))) * RADPI;
+            rot.Roll = 0;
+            return rot;
+        }
+
+        int AimAtStaticTarget(Vector3& oTargetPos, float fProjectileSpeed, float fProjectileGravityScalar, Vector3& oSourcePos, FRotator& oOutLow, FRotator& oOutHigh) {
+            const float gravity = 981.f * fProjectileGravityScalar;
+            Vector3 diff(oTargetPos - oSourcePos);
+            Vector3 oDiffXY(diff.x, diff.y, 0.0f);
+            const float fGroundDist = oDiffXY.Size();
+            const float s2 = fProjectileSpeed * fProjectileSpeed;
+            const float s4 = s2 * s2;
+            const float y = diff.z;
+            const float x = fGroundDist;
+            const float gx = gravity * x;
+            float root = s4 - (gravity * ((gx * x) + (2 * y * s2)));
+            if (root < 0)
+                return 0;
+            root = std::sqrtf(root);
+            const float fLowAngle = std::atan2f((s2 - root), gx);
+            const float fHighAngle = std::atan2f((s2 + root), gx);
+            int nSolutions = fLowAngle != fHighAngle ? 2 : 1;
+            Vector3 oGroundDir(oDiffXY.unit());
+            oOutLow = ToFRotator(oGroundDir * std::cosf(fLowAngle) * fProjectileSpeed + Vector3(0.f, 0.f, 1.f) * std::sinf(fLowAngle) * fProjectileSpeed);
+            if (nSolutions == 2)
+                oOutHigh = ToFRotator(oGroundDir * std::cosf(fHighAngle) * fProjectileSpeed + Vector3(0.f, 0.f, 1.f) * std::sinf(fHighAngle) * fProjectileSpeed);
+            return nSolutions;
+        }
+
+
+        int AimAtMovingTarget(
+            Vector3& oTargetPos,
+            Vector3& oTargetVelocity,
+            float fProjectileSpeed,
+            float fProjectileGravityScalar,
+            Vector3& oSourcePos,
+            Vector3& oSourceVelocity,
+            FRotator& oOutLow,
+            FRotator& oOutHigh,
+            const Vector3& oTargetHalfAccel,
+            Vector3& predicted
+        ) {
+            Vector3 v(oTargetVelocity - oSourceVelocity);
+            Vector3 g(0.f, 0.f, -981.f * fProjectileGravityScalar);
+            Vector3 p(oTargetPos - oSourcePos);
+
+            const float c4 = g | (g * 0.25f);
+            const float c3 = v | g;
+            const float c2 = (p | g) + (v | v) - (fProjectileSpeed * fProjectileSpeed);
+            const float c1 = 2.f * (p | v);
+            const float c0 = p | p;
+
+            std::complex<float> pOutRoots[4];
+            const std::complex<float> pInCoeffs[5] = { c0, c1, c2, c3, c4 };
+            SolveQuartic(pInCoeffs, pOutRoots);
+
+            float fBestRoot = FLT_MAX;
+            for (int i = 0; i < 4; i++) {
+                if (pOutRoots[i].real() > 0.f &&
+                    std::abs(pOutRoots[i].imag()) < 0.0001f &&
+                    pOutRoots[i].real() < fBestRoot) {
+                    fBestRoot = pOutRoots[i].real();
+                }
+            }
+            if (fBestRoot == FLT_MAX)
+                return 0;
+
+            const float t = fBestRoot;
+            Vector3 oAimAt = oTargetPos + (v * t) + (oTargetHalfAccel * (t * t));
+            predicted = oAimAt;
+
+            return AimAtStaticTarget(oAimAt, fProjectileSpeed, fProjectileGravityScalar, oSourcePos, oOutLow, oOutHigh);
+        }
+
+
+        float time_func(float t, float K, float L, float M, float N, float r, float w, float theta, float S2)
+        {
+            const float K2 = K * K;
+            const float L2 = L * L;
+            const float M2 = M * M;
+            const float N2 = N * N;
+            const float r2 = r * r;
+            return N2 * t * t * t * t + ((2 * M * N) - S2) * t * t + 2 * r * (K * cos(theta + (w * t)) + L * sin(theta + (w * t))) + K2 + L2 + M2 + r2;
+        }
+
+        float time_derivFunc(float t, float K, float L, float M, float N, float r, float w, float theta, float S2)
+        {
+            const float N2 = N * N;
+            return 4 * N2 * t * t * t * t + 2 * ((2 * M * N) - S2) * t + 2 * r * w * (L * cos(theta + (w * t)) - K * sin(theta + (w + t)));
+        }
+
+        float newtonRaphson(float t, float K, float L, float M, float N, float r, float w, float theta, float S2)
+        {
+            float h = time_func(t, K, L, M, N, r, w, theta, S2) / time_derivFunc(t, K, L, M, N, r, w, theta, S2);
+            int counter = 0;
+            while (abs(h) >= 0.01)
+            {
+                if (counter > 200)
+                {
+                    break;
+                }
+                h = time_func(t, K, L, M, N, r, w, theta, S2) / time_derivFunc(t, K, L, M, N, r, w, theta, S2);
+                t = t - h;
+                counter++;
+            }
+            return t;
+        }
+
+
+        int AimAtShip(Vector3& oTargetPos, Vector3& oTargetVelocity, Vector3& oTargetAngularVelocity, Vector3& oSourcePos, Vector3& oSourceVelocity, float fProjectileSpeed, float fProjectileGravityScalar, FRotator& oOutLow, FRotator& oOutHigh, Vector3& oPredictedPos)
+        {
+            Vector3 pPos = oSourcePos;
+            const float w = oTargetAngularVelocity.z;
+            if (w > -1.0 && w < 1.0)
+            {
+                Vector3 Pred;
+                Vector3 halfA(0.f, 0.f, 0.5f * 981.f * 0.712f);
+                int n = AimAtMovingTarget(oTargetPos, oTargetVelocity, fProjectileSpeed, fProjectileGravityScalar, pPos, oSourceVelocity, oOutLow, oOutHigh, halfA, CannonAimbotLogicCache::TargetNewPos);
+                return n;
+            }
+
+            const Vector3 diff(oTargetPos - pPos);
+            auto w_pos = Vector3(0, 0, w).Size();
+            auto w_rad = (w_pos * M_PI) / 180;
+
+
+            const float v_target_boat = Vector3(oTargetVelocity.x, oTargetVelocity.y, 0.0f).Size();
+            const float r = (v_target_boat / w_rad) * 0.98;
+
+            float theta_rad;
+            if (w < 0.f)
+            {
+            if (oTargetVelocity.x < 0.f)
+            {
+                theta_rad = (std::atan2f((-1 * oTargetVelocity.x), oTargetVelocity.y));
+            }
+            else if (oTargetVelocity.x > 0.f)
+            {
+                theta_rad = (std::atan2f((-1 * oTargetVelocity.x), oTargetVelocity.y)) + 2 * M_PI;
+            }
+            }
+            else if (w > 0.f)
+            {
+                theta_rad = (std::atan2f((-1 * oTargetVelocity.x), oTargetVelocity.y)) + M_PI;
+            }
+
+            const float K = diff.x - (r * cosf(theta_rad));
+            const float L = diff.y - (r * sinf(theta_rad));
+            const float M = diff.z;
+            const float N = (981.f * fProjectileGravityScalar) / 2;
+            const float S2 = fProjectileSpeed * fProjectileSpeed;
+
+            const Vector3 oDiffXY(diff.x, diff.y, 0.0f);
+            const float fGroundDist = oDiffXY.Size();
+
+            float t_init;
+            if (fGroundDist < 10000)
+            {
+                t_init = 4;
+            }
+            else if (fGroundDist < 25000)
+            {
+                t_init = 10;
+            }
+            else if (fGroundDist < 40000)
+            {
+                t_init = 15;
+            }
+            else
+            {
+                t_init = 20;
+            }
+
+            float t_best = newtonRaphson(t_init, K, L, M, N, r, w_rad, theta_rad, S2);
+
+            if (t_best < 0)
+            {
+                return 0;
+            }
+
+            const float At = oTargetPos.x - r * cos(theta_rad) + r * cos(theta_rad + (w_rad * t_best));
+            const float Bt = oTargetPos.y - r * sin(theta_rad) + r * sin(theta_rad + (w_rad * t_best));
+            Vector3 oAimAt = Vector3(At, Bt, oTargetPos.z);
+            oPredictedPos = oAimAt;
+            return AimAtStaticTarget(oAimAt, fProjectileSpeed, fProjectileGravityScalar, oSourcePos, oOutLow, oOutHigh);
+        }
+
+    };
+
+
+    inline CannonPred* CannonLogic;
+
+}
+
 
 
 
@@ -1644,3 +2092,12 @@ typedef struct _EntitySail
 } EntitySail;
 
 inline std::vector<_EntitySail> Sails;
+
+
+typedef struct _EntityLightingController  
+{
+    SDK::AActor* actor;
+    std::string name;
+} EntityLightingController;
+
+inline std::vector<_EntityLightingController> LightingController;

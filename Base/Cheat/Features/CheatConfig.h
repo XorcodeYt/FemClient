@@ -20,10 +20,19 @@ namespace config {
 		inline bool BullerTracer = false;
 
 		inline bool Aimbot = false;
+		inline bool CannonAimbot = false;
 	}
 
 	namespace Misc {
 		inline bool WireframeSailsEnabled = false;
+		inline bool WorldSettingChanger = false;
+		inline bool TimeChanger = false;
+		inline bool RemoveFog = false;
+		inline bool RemoveClouds = false;
+		inline bool RemoveSky = false;
+		inline bool RemoveUnderwaterFog = false;
+		inline float timevalue = 0.f;
+
 	}
 
 	namespace Exploit {

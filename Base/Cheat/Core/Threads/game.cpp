@@ -1,4 +1,4 @@
-#include "game.h"
+ï»¿#include "game.h"
 
 void GameThreads::GameEngine::OnStart()
 {
@@ -36,6 +36,8 @@ void GameThreads::GameEngine::Tick()
 		Cache::GNames = SDK::AthenaGameViewportClient->GetGNameLocation();
 		Cache::GObjects = SDK::AthenaGameViewportClient->GetGObjectsLocation();
 
+   
+
 		if (!SDK::UClass->IsPointerValid(reinterpret_cast<uintptr_t>(Cache::GWorld)) || 
 			!SDK::UClass->IsPointerValid(reinterpret_cast<uintptr_t>(Cache::GNames))) {
 			continue;
@@ -69,6 +71,18 @@ void GameThreads::GameEngine::Tick()
 		//std::cout << "CameraManager Pointer -> " << Cache::CameraManager << std::endl;
 
 		Cache::CameraCache = Cache::CameraManager->CameraCache();
+
+
+
+        auto mesh = reinterpret_cast<SDK::ACharacter*>(Cache::AcknoledgedPawn)->Mesh();
+        //auto UMaterial = mesh->CustomDepthMaterial();
+        //std::cout << UMaterial->MaterialDomain() << std::endl;
+        //UMaterial->SetMaterialDomain(1);
+
+
+
+        write<bool>(reinterpret_cast<uintptr_t>(mesh) + 0x660, true);
+
 		//std::cout << "CameraCache Pointer -> " << Cache::CameraCache << std::endl;
 
 		std::this_thread::sleep_for(std::chrono::milliseconds(10));
@@ -159,12 +173,13 @@ void GameThreads::GameEngine::WorldLevel()
 {
     while (true)
     {
-        // Vecteurs temporaires du même type que tes vecteurs globaux
+        // Vecteurs temporaires du mÃªme type que tes vecteurs globaux
         std::vector<EntityPlayers> tmpPlayers;
         std::vector<EntityShips> tmpShips;
         std::vector<EntityStorm> tmpStorm;
         std::vector<gWorldEvents> tmpWorldEvents;
         std::vector<EntitySail> tmpSails;
+        std::vector<EntityLightingController> tmpLC;
 
         TArray<SDK::ULevel*> levels = Cache::GWorld->Levels();
 
@@ -204,6 +219,11 @@ void GameThreads::GameEngine::WorldLevel()
                 {
                     tmpStorm.push_back({ actorPtr, name });
                 }
+                //Lighting Controller
+                else if (name.find("BP_LightingController_C") != std::string::npos)
+                {
+                    tmpLC.push_back({ actorPtr, name });
+                }
                 // WorldEvents
                 else if (
                     name.find("BP_SkellyFort_RitualSkullCloud_C") != std::string::npos ||
@@ -219,14 +239,17 @@ void GameThreads::GameEngine::WorldLevel()
                     tmpWorldEvents.push_back({ actorPtr, name });
                 }
 
-                else if (name.find("Sail_C") != std::string::npos)
+                else if (name.find("BP_SmallShip_Sail_C") != std::string::npos ||
+                    name.find("BP_MediumShip_Sail_C") != std::string::npos ||
+                    name.find("BP_LargeShip_Sail_C") != std::string::npos ||
+                    name.find("BP_Sail_C") != std::string::npos)
                 {
                     tmpSails.push_back({ actorPtr, name });
                 } 
             }
         }
 
-        // Swap thread-safe pour que ton thread Render puisse accéder aux vecteurs
+        // Swap thread-safe pour que ton thread Render puisse accÃ©der aux vecteurs
         {
             static std::mutex RenderMutex; // mettre static ou membre de classe
             std::lock_guard<std::mutex> lock(RenderMutex);
@@ -236,6 +259,7 @@ void GameThreads::GameEngine::WorldLevel()
             Storm.swap(tmpStorm);
             WorldEvents.swap(tmpWorldEvents);
             Sails.swap(tmpSails);
+            LightingController.swap(tmpLC);
         }
 
         std::this_thread::sleep_for(std::chrono::milliseconds(5));

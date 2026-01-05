@@ -28,6 +28,7 @@ namespace ShipESP
         float totalDamageZones;
 
         float velocity;
+        Vector3 velocityRaw;
 
         float CurrentPlayersOnBoard;
         float MaxPlayersOnBoard;

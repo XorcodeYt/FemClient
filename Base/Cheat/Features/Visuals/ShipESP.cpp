@@ -110,6 +110,7 @@ void ShipESP::ShipESP::Tick()
             Velocity.z = 0.f;
             float speed_mps = Velocity.Size() * 0.01f;
             data.velocity = speed_mps;
+            data.velocityRaw = Velocity;
             data.distance = distance;
 
             data.pawn = ship;
@@ -222,7 +223,16 @@ void ShipESP::ShipESP::Render()
             Speed = std::to_string((int)ship.velocity) + " m/s";
             TotalWater = std::to_string((int)CurrentPrecentOfWater) + " %";
             CurrentOnBoard = std::to_string((int)ship.CurrentPlayersOnBoard);
+
+            CannonAimbotLogicCache::ClosestShipSpeed = ship.velocityRaw;
+
         }
+
+
+
+        Vector2 predLoc;
+        if (WorldToScreen(CannonAimbotLogicCache::TargetPosition, &predLoc, ship.Loc, ship.Rot, ship.FOV))
+            draw->AddCircleFilled(ImVec2(predLoc._x, predLoc._y), 5.f, ImColor(255, 0, 0, 255), 100);
 
         std::string NameBuilt;
 
