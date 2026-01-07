@@ -15,11 +15,17 @@ namespace WeaponAimbot
 		void OnStart();
 		void OnStop();
 		bool CanExecute();
-		void Tick();
+		void CalculationTick();
+		void ApplicationTick();
 
 	private:
-		std::thread worker;
+		std::thread calculationWorker;
+		std::thread applicationWorker;
 		std::atomic<bool> running{ false };
+
+		std::mutex aimDataMutex;
+		Vector3 calculatedRotation{ 0, 0, 0 };
+		bool hasValidTarget = false;
 	};
 
 	inline WeaponAimbot g_wpnAimbot;

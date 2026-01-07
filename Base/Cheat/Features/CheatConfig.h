@@ -38,6 +38,9 @@ namespace config {
 	namespace Exploit {
 		inline bool AirControl = false;
 		inline bool AntiAFK = false;
+		inline bool OceanGlide = false;
+		inline bool UnderwaterWalk = false;
+		inline float thirdpersondist = 75.f;
 	}
 
 	namespace Visuals {
@@ -46,6 +49,8 @@ namespace config {
 		inline bool WorldEventESP = false;
 		inline bool ShipESP = false;
 		inline bool Box = false;
+		inline bool HandWireframe = false;
+		inline bool ThirdPersonWireframe = false;
 	}
 
 	namespace Settings {

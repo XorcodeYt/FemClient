@@ -2,75 +2,75 @@
 
 void GameThreads::GameEngine::OnStart()
 {
-	if (!CDriver->IsDeviceAlive())
-		return;
+    if (!CDriver->IsDeviceAlive())
+        return;
 
-	/*auto TempGWorld = read<uintptr_t>(BaseId + Offsets::SteamGWorld);
-	auto TempGNames = read<uintptr_t>(BaseId + Offsets::SteamGNames);
+    /*auto TempGWorld = read<uintptr_t>(BaseId + Offsets::SteamGWorld);
+    auto TempGNames = read<uintptr_t>(BaseId + Offsets::SteamGNames);
 
-	if (!SDK::UClass->IsPointerValid(TempGWorld) || !SDK::UClass->IsPointerValid(TempGNames)) {
-		Offsets::useXbx = true;
-		std::cout << "Using Xbox" << std::endl;
-	}
-	else {
-		Offsets::useXbx = false;
-		std::cout << "Using Steam" << std::endl;
-	}*/
+    if (!SDK::UClass->IsPointerValid(TempGWorld) || !SDK::UClass->IsPointerValid(TempGNames)) {
+        Offsets::useXbx = true;
+        std::cout << "Using Xbox" << std::endl;
+    }
+    else {
+        Offsets::useXbx = false;
+        std::cout << "Using Steam" << std::endl;
+    }*/
 
-	std::thread CachedEvent(Tick);
-	CachedEvent.detach();
+    std::thread CachedEvent(Tick);
+    CachedEvent.detach();
 
-	std::thread Levels(WorldLevel);
-	Levels.detach();
+    std::thread Levels(WorldLevel);
+    Levels.detach();
 }
 
 void GameThreads::GameEngine::Tick()
 {
 
-	extern std::mutex ships_mutex;
+    extern std::mutex ships_mutex;
 
 
-	while (true)
-	{
-		Cache::GWorld = SDK::AthenaGameViewportClient->GetGWorldLocation();
-		Cache::GNames = SDK::AthenaGameViewportClient->GetGNameLocation();
-		Cache::GObjects = SDK::AthenaGameViewportClient->GetGObjectsLocation();
+    while (true)
+    {
+        Cache::GWorld = SDK::AthenaGameViewportClient->GetGWorldLocation();
+        Cache::GNames = SDK::AthenaGameViewportClient->GetGNameLocation();
+        Cache::GObjects = SDK::AthenaGameViewportClient->GetGObjectsLocation();
 
-   
 
-		if (!SDK::UClass->IsPointerValid(reinterpret_cast<uintptr_t>(Cache::GWorld)) || 
-			!SDK::UClass->IsPointerValid(reinterpret_cast<uintptr_t>(Cache::GNames))) {
-			continue;
-		}
 
-		//std::cout << "GWorld Pointer -> " << Cache::GWorld << std::endl;
-		//std::cout << "GNames Pointer -> " << Cache::GNames << std::endl;
+        if (!SDK::UClass->IsPointerValid(reinterpret_cast<uintptr_t>(Cache::GWorld)) ||
+            !SDK::UClass->IsPointerValid(reinterpret_cast<uintptr_t>(Cache::GNames))) {
+            continue;
+        }
 
-		Cache::OwningGameInstance = Cache::GWorld->OwningGameInstance();
-		//std::cout << "OwningGameInstance Pointer -> " << Cache::OwningGameInstance << std::endl;
+        //std::cout << "GWorld Pointer -> " << Cache::GWorld << std::endl;
+        //std::cout << "GNames Pointer -> " << Cache::GNames << std::endl;
 
-		Cache::GameState = Cache::GWorld->GameState();
-		//std::cout << "GameState Pointer -> " << Cache::GameState << std::endl;
+        Cache::OwningGameInstance = Cache::GWorld->OwningGameInstance();
+        //std::cout << "OwningGameInstance Pointer -> " << Cache::OwningGameInstance << std::endl;
 
-		Cache::LocalPlayers = Cache::OwningGameInstance->LocalPlayer();
-		//std::cout << "LocalPlayers Pointer -> " << Cache::LocalPlayers << std::endl;
+        Cache::GameState = Cache::GWorld->GameState();
+        //std::cout << "GameState Pointer -> " << Cache::GameState << std::endl;
 
-		Cache::PlayerController = Cache::LocalPlayers->PlayerController();
-	//	std::cout << "PlayerController Pointer -> " << Cache::PlayerController << std::endl;
+        Cache::LocalPlayers = Cache::OwningGameInstance->LocalPlayer();
+        //std::cout << "LocalPlayers Pointer -> " << Cache::LocalPlayers << std::endl;
 
-		Cache::AcknoledgedPawn = Cache::PlayerController->AcknowledgedPawn();
-		//std::cout << "AcknoledgedPawn Pointer -> " << Cache::AcknoledgedPawn << std::endl;
+        Cache::PlayerController = Cache::LocalPlayers->PlayerController();
+        //	std::cout << "PlayerController Pointer -> " << Cache::PlayerController << std::endl;
 
-		Cache::RootComponent = Cache::AcknoledgedPawn->RootComponent();
-		//std::cout << "RootComponent Pointer -> " << Cache::RootComponent << std::endl;
+        Cache::AcknoledgedPawn = Cache::PlayerController->AcknowledgedPawn();
+        //std::cout << "AcknoledgedPawn Pointer -> " << Cache::AcknoledgedPawn << std::endl;
 
-		Cache::PlayerState = Cache::AcknoledgedPawn->PlayerState();
-		//std::cout << "PlayerState Pointer -> " << Cache::PlayerState << std::endl;
+        Cache::RootComponent = Cache::AcknoledgedPawn->RootComponent();
+        //std::cout << "RootComponent Pointer -> " << Cache::RootComponent << std::endl;
 
-		Cache::CameraManager = Cache::PlayerController->PlayerCameraManager();
-		//std::cout << "CameraManager Pointer -> " << Cache::CameraManager << std::endl;
+        Cache::PlayerState = Cache::AcknoledgedPawn->PlayerState();
+        //std::cout << "PlayerState Pointer -> " << Cache::PlayerState << std::endl;
 
-		Cache::CameraCache = Cache::CameraManager->CameraCache();
+        Cache::CameraManager = Cache::PlayerController->PlayerCameraManager();
+        //std::cout << "CameraManager Pointer -> " << Cache::CameraManager << std::endl;
+
+        Cache::CameraCache = Cache::CameraManager->CameraCache();
 
 
 
@@ -83,10 +83,12 @@ void GameThreads::GameEngine::Tick()
 
         write<bool>(reinterpret_cast<uintptr_t>(mesh) + 0x660, true);
 
-		//std::cout << "CameraCache Pointer -> " << Cache::CameraCache << std::endl;
+        //std::cout << "CameraCache Pointer -> " << Cache::CameraCache << std::endl;
+        Cache::LastFrameCameraCache = Cache::CameraManager->LastFrameCameraCache();
+        //std::cout << "CameraCache Pointer -> " << Cache::CameraCache << std::endl
 
-		std::this_thread::sleep_for(std::chrono::milliseconds(10));
-	}
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
 }
 
 
@@ -183,7 +185,7 @@ void GameThreads::GameEngine::WorldLevel()
 
         TArray<SDK::ULevel*> levels = Cache::GWorld->Levels();
 
-        for (int i = 0; i < 2; ++i)
+        for (int i = 0; i < levels.Length(); ++i)
         {
             SDK::ULevel* level = levels.GetById(i);
             if (!level) continue;
@@ -197,6 +199,9 @@ void GameThreads::GameEngine::WorldLevel()
 
                 int index = actorPtr->Index();
                 std::string name = Cache::GNames->GetNameByIndex(index);
+
+                SDK::_UClass* actorClass = actorPtr->GetClass();
+                std::string className = actorClass->GetName();
 
                 // Players
                 if (name.find("BP_PlayerPirate_C") != std::string::npos)
@@ -239,19 +244,20 @@ void GameThreads::GameEngine::WorldLevel()
                     tmpWorldEvents.push_back({ actorPtr, name });
                 }
 
-                else if (name.find("BP_SmallShip_Sail_C") != std::string::npos ||
-                    name.find("BP_MediumShip_Sail_C") != std::string::npos ||
-                    name.find("BP_LargeShip_Sail_C") != std::string::npos ||
-                    name.find("BP_Sail_C") != std::string::npos)
+                else if (name.find("Sail_C") != std::string::npos)
                 {
                     tmpSails.push_back({ actorPtr, name });
-                } 
+                }
+
+                else if (className.find("AthenaFFTWater") != std::string::npos)
+                {
+                    //we have the water volume
+                }
             }
         }
 
-        // Swap thread-safe pour que ton thread Render puisse accéder aux vecteurs
         {
-            static std::mutex RenderMutex; // mettre static ou membre de classe
+            static std::mutex RenderMutex;
             std::lock_guard<std::mutex> lock(RenderMutex);
 
             Players.swap(tmpPlayers);

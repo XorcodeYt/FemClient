@@ -195,6 +195,25 @@ void RenderTabContent() {
             prevWorldEventEsp = config::Visuals::WorldEventESP;
         }
 
+        static bool wireframemesh = false;
+
+        if (ImGui::Checkbox("Enable Wireframe Mesh", &wireframemesh))
+        {
+            if (wireframemesh)
+            {
+                WireframeMesh::wireframemesh->OnStart();
+            }
+            else
+            {
+                WireframeMesh::wireframemesh->OnStop();
+            }
+        }
+        ImGui::BeginDisabled(!wireframemesh);
+
+        ImGui::Checkbox("Enable FirstPerson Wireframe", &config::Visuals::HandWireframe);
+        ImGui::Checkbox("Enable ThirdPerson Wireframe", &config::Visuals::ThirdPersonWireframe);
+
+        ImGui::EndDisabled();
 
         break;
     }
@@ -292,14 +311,9 @@ void RenderTabContent() {
             prevAntiAFK = config::Exploit::AntiAFK;
         }
 
-        break;
-    }
-
-    case 5:
-    {
         static bool WireframeSails = false;
 
-        if (ImGui::Checkbox("Enable Wireframe Sails", &config::Misc::WireframeSailsEnabled))
+        if (ImGui::Checkbox("Enable Wireframe Sails (need to scuttle boat)", &config::Misc::WireframeSailsEnabled))
         {
             if (config::Misc::WireframeSailsEnabled && !WireframeSails)
             {
@@ -313,7 +327,61 @@ void RenderTabContent() {
             WireframeSails = config::Misc::WireframeSailsEnabled;
         }
 
+        static bool freecam = false;
 
+        if (ImGui::Checkbox("Enable Free Cam", &freecam))
+        {
+            if (freecam)
+            {
+                Freecam::freecam->OnStart();
+            }
+            else
+            {
+                Freecam::freecam->OnStop();
+            }
+        }
+
+        static bool thirdperson = false;
+
+        if (ImGui::Checkbox("Enable Thirdperson", &thirdperson))
+        {
+            if (thirdperson)
+            {
+                ThirdPerson::thirsprsn->OnStart();
+            }
+            else
+            {
+                ThirdPerson::thirsprsn->OnStop();
+            }
+        }
+
+        ImGui::BeginDisabled(!thirdperson);
+        ImGui::SliderFloat("Distance", &config::Exploit::thirdpersondist, 75.0f, 600.0f);
+        ImGui::EndDisabled();
+
+        static bool movements = false;
+
+        if (ImGui::Checkbox("Enable Movement Tweaks", &movements))
+        {
+            if (movements)
+            {
+                Movement::mouvement->OnStart();
+            }
+            else
+            {
+                Movement::mouvement->OnStop();
+            }
+        }
+        ImGui::BeginDisabled(!movements);
+        ImGui::Checkbox("Enable Ocean Glide [key : C (toggle)]", &config::Exploit::OceanGlide);
+        ImGui::Checkbox("Enable Underwater Walk [key : V]", &config::Exploit::UnderwaterWalk);
+        ImGui::EndDisabled();
+
+        break;
+    }
+
+    case 5:
+    {
         static bool WorldEditor = false;
 
         if (ImGui::Checkbox("Enable World Editor", &config::Misc::WorldSettingChanger))

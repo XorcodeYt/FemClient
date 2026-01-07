@@ -141,6 +141,9 @@
     <ClCompile Include="Cheat\Features\Exploits\aircontrol.cpp" />
     <ClCompile Include="Cheat\Features\Exploits\AntiAFK.cpp" />
     <ClCompile Include="Cheat\Features\Exploits\FovChanger.cpp" />
+    <ClCompile Include="Cheat\Features\Exploits\Freecam.cpp" />
+    <ClCompile Include="Cheat\Features\Exploits\Movement.cpp" />
+    <ClCompile Include="Cheat\Features\Exploits\ThirdPerson.cpp" />
     <ClCompile Include="Cheat\Features\Helpers\render.cpp" />
     <ClCompile Include="Cheat\Features\Misc\WeaponMods.cpp" />
     <ClCompile Include="Cheat\Features\Misc\WireframeSail.cpp" />
@@ -148,6 +151,7 @@
     <ClCompile Include="Cheat\Features\Visuals\PlayerESP.cpp" />
     <ClCompile Include="Cheat\Features\Visuals\ShipESP.cpp" />
     <ClCompile Include="Cheat\Features\Visuals\StormESP.cpp" />
+    <ClCompile Include="Cheat\Features\Visuals\WireframeMesh.cpp" />
     <ClCompile Include="Cheat\Features\Visuals\WorldEventsESP.cpp" />
     <ClCompile Include="Cheat\Menu\menu.cpp" />
     <ClCompile Include="Cheat\Overlay\overlay.cpp" />
@@ -175,6 +179,9 @@
     <ClInclude Include="Cheat\Features\Exploits\aircontrol.h" />
     <ClInclude Include="Cheat\Features\Exploits\AntiAFK.h" />
     <ClInclude Include="Cheat\Features\Exploits\FovChanger.h" />
+    <ClInclude Include="Cheat\Features\Exploits\Freecam.h" />
+    <ClInclude Include="Cheat\Features\Exploits\Movement.h" />
+    <ClInclude Include="Cheat\Features\Exploits\ThirdPerson.h" />
     <ClInclude Include="Cheat\Features\Features.h" />
     <ClInclude Include="Cheat\Features\Helpers\render.h" />
     <ClInclude Include="Cheat\Features\Misc\WeaponMods.h" />
@@ -185,6 +192,7 @@
     <ClInclude Include="Cheat\Features\Visuals\ships.h" />
     <ClInclude Include="Cheat\Features\Helpers\WorldToScreen.h" />
     <ClInclude Include="Cheat\Features\Visuals\StormESP.h" />
+    <ClInclude Include="Cheat\Features\Visuals\WireframeMesh.h" />
     <ClInclude Include="Cheat\Features\Visuals\WorldEventsESP.h" />
     <ClInclude Include="Cheat\Menu\bytes.h" />
     <ClInclude Include="Cheat\Menu\menu.h" />

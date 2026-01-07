@@ -40,6 +40,7 @@ namespace Cache
 
 	inline SDK::APlayerCameraManager* CameraManager;
 	inline SDK::FCameraCacheEntry* CameraCache;
+	inline SDK::FCameraCacheEntry* LastFrameCameraCache;
 
 	inline std::vector<SDK::AActor*> RawActors;
 	inline std::vector<SDK::AAthenaPlayerCharacter*> Players;

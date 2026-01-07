@@ -8,178 +8,252 @@ void WeaponAimbot::WeaponAimbot::OnStart()
 	ImGui::InsertNotification({ ImGuiToastType_Success, 3000, "Weapon Aimbot Enabled!" });
 
 	running = true;
-	worker = std::thread(&WeaponAimbot::Tick, this);
+	calculationWorker = std::thread(&WeaponAimbot::CalculationTick, this);
+	applicationWorker = std::thread(&WeaponAimbot::ApplicationTick, this);
 }
 
 void WeaponAimbot::WeaponAimbot::OnStop()
 {
 	running = false;
 
-    SDK::APlayerCameraManager* CM = Cache::CameraManager;
+	if (calculationWorker.joinable())
+		calculationWorker.join();
 
-    CM->RestoreCameraRotation();
+	if (applicationWorker.joinable())
+		applicationWorker.join();
 
-	if (worker.joinable())
-		worker.join();
+	SDK::APlayerCameraManager* CM = Cache::CameraManager;
+	if (CM)
+		CM->RestoreCameraRotation();
 }
 
 bool WeaponAimbot::WeaponAimbot::CanExecute()
 {
-    SDK::APlayerCameraManager* CM = Cache::CameraManager;
+	SDK::APlayerCameraManager* CM = Cache::CameraManager;
+	auto PController = reinterpret_cast<SDK::APlayerController*>(Cache::PlayerController);
+	auto player = reinterpret_cast<SDK::AAthenaPlayerCharacter*>(Cache::AcknoledgedPawn);
+	std::vector<SDK::AAthenaPlayerCharacter*> players = Cache::Players;
 
-    auto PController = reinterpret_cast<SDK::APlayerController*>(Cache::PlayerController);
+	if (!PController || Players.empty() || !player || !CM) return false;
 
-    auto player = reinterpret_cast<SDK::AAthenaPlayerCharacter*>(Cache::AcknoledgedPawn);
-
-    std::vector<SDK::AAthenaPlayerCharacter*> players = Cache::Players;
-
-    if (!PController || Players.empty() || !player || !CM) return false;
-
-    return true;
+	return true;
 }
 
-void WeaponAimbot::WeaponAimbot::Tick()
+void WeaponAimbot::WeaponAimbot::CalculationTick()
 {
-    while (running)
-    {
-        if (!this->CanExecute())
-        {
-            std::this_thread::sleep_for(std::chrono::milliseconds(5));
-            continue;
-        }
-        auto PController = reinterpret_cast<SDK::APlayerController*>(Cache::PlayerController);
-        auto self = reinterpret_cast<SDK::AAthenaPlayerCharacter*>(Cache::AcknoledgedPawn);
+	while (running)
+	{
+		if (!this->CanExecute())
+		{
+			std::this_thread::sleep_for(std::chrono::milliseconds(5));
+			continue;
+		}
 
-        auto camCache = Cache::CameraCache;
-        auto camMgr = Cache::CameraManager;
-        auto rootComp = Cache::RootComponent;
-        if (!camCache || !camMgr || !rootComp)
-            continue;
-        Vector3 camLoc = camCache->POV.Location;
-        Vector3 camRot = camCache->POV.Rotation;
-        float camFov = camMgr->GetDefaultFOV();
-        if (Players.empty())
-            continue;
-        auto& io = ImGui::GetIO();
-        float screenCenterX = io.DisplaySize.x * 0.5f;
-        float screenCenterY = io.DisplaySize.y * 0.5f;
-        _EntityPlayers closestActor = {};
-        float bestDistance = FLT_MAX;
+		auto PController = reinterpret_cast<SDK::APlayerController*>(Cache::PlayerController);
+		auto self = reinterpret_cast<SDK::AAthenaPlayerCharacter*>(Cache::AcknoledgedPawn);
 
-        for (auto& p : Players)
-        {
-            auto player = reinterpret_cast<SDK::AAthenaPlayerCharacter*>(p.actor);
-            if (player == self) continue;
-            if (!SDK::UClass->IsFloatValid(camFov)) continue;
-            SDK::USceneComponent* root = player->RootComponent();
-            Vector3 Worldpos = root->WorldLocation();
-            Vector2 screen;
-            if (!WorldToScreen(Worldpos, &screen, camLoc, camRot, camFov))
-                continue;
-            float dx = screen._x - screenCenterX;
-            float dy = screen._y - screenCenterY;
-            float distanceToCrosshair = sqrtf(dx * dx + dy * dy);
-            if (distanceToCrosshair < bestDistance)
-            {
-                bestDistance = distanceToCrosshair;
-                closestActor = p;
-            }
-        }
+		auto camCache = Cache::CameraCache;
+		auto camMgr = Cache::CameraManager;
+		auto rootComp = Cache::RootComponent;
 
-        if (bestDistance == FLT_MAX)
-        {
-            camMgr->RestoreCameraRotation();
-            continue;
-        }
+		if (!camCache || !camMgr || !rootComp)
+		{
+			std::this_thread::sleep_for(std::chrono::milliseconds(5));
+			continue;
+		}
 
-        SDK::AAthenaPlayerCharacter* TargetPlayer = reinterpret_cast<SDK::AAthenaPlayerCharacter*>(closestActor.actor);
-        uintptr_t bestTarget = reinterpret_cast<uintptr_t>(TargetPlayer);
+		Vector3 camLoc = camCache->POV.Location;
+		Vector3 camRot = camCache->POV.Rotation;
+		float camFov = camMgr->GetDefaultFOV();
 
-        SDK::UWieldedItemComponent* wieldedItemComponent = self->WieldedItemComponent();
-        SDK::AActor* currentlyWieldedItem = wieldedItemComponent->CurrentlyWieldedItem();
-        int id = currentlyWieldedItem->Index();
-        Cache::GNames->GetNameByIndex(id);
-        SDK::AProjectileService* weapon = reinterpret_cast<SDK::AProjectileService*>(currentlyWieldedItem);
-        auto params = weapon->WeaponParameters();
-        uintptr_t weaponBase = reinterpret_cast<uintptr_t>(currentlyWieldedItem);
-        float reloadDuration = params.ReloadDuration;
+		if (Players.empty())
+		{
+			std::this_thread::sleep_for(std::chrono::milliseconds(5));
+			continue;
+		}
 
-        float bulletSpeed = 7000.0f;
-        if (reloadDuration > 1.65f && reloadDuration < 1.75f)
-            bulletSpeed = 15000.0f;
-        else if (reloadDuration > 2.05f && reloadDuration < 2.15f)
-            bulletSpeed = 10000.0f;
-        else if (reloadDuration > 2.25f && reloadDuration < 2.35f)
-            bulletSpeed = 30000.0f;
+		auto& io = ImGui::GetIO();
+		float screenCenterX = io.DisplaySize.x * 0.5f;
+		float screenCenterY = io.DisplaySize.y * 0.5f;
 
-        if (TargetPlayer && currentlyWieldedItem)
-        {
-            Vector3 targetPos = TargetPlayer->RootComponent()->WorldLocation();
+		_EntityPlayers closestActor = {};
+		float bestDistance = FLT_MAX;
 
-            Vector3 targetVel = { 0, 0, 0 };
-            auto now = std::chrono::high_resolution_clock::now();
-            auto& history = targetHistoryMap[bestTarget];
+		for (auto& p : Players)
+		{
+			auto player = reinterpret_cast<SDK::AAthenaPlayerCharacter*>(p.actor);
+			if (player == self) continue;
+			if (!SDK::UClass->IsFloatValid(camFov)) continue;
 
-            if (history.initialized) {
-                float dt = std::chrono::duration<float>(now - history.lastSeenTime).count();
-                if (dt > 0.001f && dt < 1.0f) {
-                    Vector3 rawVel;
-                    rawVel.x = (targetPos.x - history.lastPos.x) / dt;
-                    rawVel.y = (targetPos.y - history.lastPos.y) / dt;
-                    rawVel.z = (targetPos.z - history.lastPos.z) / dt;
+			SDK::USceneComponent* root = player->RootComponent();
+			Vector3 Worldpos = root->WorldLocation();
+			Vector2 screen;
 
-                    history.velocity.x = (history.velocity.x * 0.85f) + (rawVel.x * 0.15f);
-                    history.velocity.y = (history.velocity.y * 0.85f) + (rawVel.y * 0.15f);
-                    history.velocity.z = (history.velocity.z * 0.85f) + (rawVel.z * 0.15f);
-                    targetVel = history.velocity;
-                }
-            }
+			if (!WorldToScreen(Worldpos, &screen, camLoc, camRot, camFov))
+				continue;
 
-            history.lastPos = targetPos;
-            history.lastSeenTime = now;
-            history.initialized = true;
+			float dx = screen._x - screenCenterX;
+			float dy = screen._y - screenCenterY;
+			float distanceToCrosshair = sqrtf(dx * dx + dy * dy);
 
-            Vector3 delta = targetPos - camLoc;
-            float distance = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
-            float timeToTarget = distance / bulletSpeed;
+			if (distanceToCrosshair < bestDistance)
+			{
+				bestDistance = distanceToCrosshair;
+				closestActor = p;
+			}
+		}
 
-            Vector3 predictedPos;
-            predictedPos.x = targetPos.x + (targetVel.x * timeToTarget);
-            predictedPos.y = targetPos.y + (targetVel.y * timeToTarget);
-            predictedPos.z = targetPos.z + (targetVel.z * timeToTarget);
+		if (bestDistance == FLT_MAX)
+		{
+			std::lock_guard<std::mutex> lock(aimDataMutex);
+			hasValidTarget = false;
+			std::this_thread::sleep_for(std::chrono::milliseconds(5));
+			continue;
+		}
 
-            Vector3 deltaPredicted = predictedPos - camLoc;
-            float hyp = sqrtf(deltaPredicted.x * deltaPredicted.x + deltaPredicted.y * deltaPredicted.y);
+		SDK::AAthenaPlayerCharacter* TargetPlayer = reinterpret_cast<SDK::AAthenaPlayerCharacter*>(closestActor.actor);
+		uintptr_t bestTarget = reinterpret_cast<uintptr_t>(TargetPlayer);
 
-            FRotator aimRot;
-            aimRot.Pitch = atan2f(deltaPredicted.z, hyp) * (180.0f / 3.14159265358979323846f);
-            aimRot.Yaw = atan2f(deltaPredicted.y, deltaPredicted.x) * (180.0f / 3.14159265358979323846f);
-            aimRot.Roll = 0.f;
+		SDK::UWieldedItemComponent* wieldedItemComponent = self->WieldedItemComponent();
+		SDK::AActor* currentlyWieldedItem = wieldedItemComponent->CurrentlyWieldedItem();
 
-            if ((GetAsyncKeyState(VK_RBUTTON) & 0x8000))
-            {
-                camMgr->WriteCameraRotation(aimRot);
-            }
-            else
-            {
-                camMgr->RestoreCameraRotation();
-            }
-        }
-        else {
-            camMgr->RestoreCameraRotation();
-        }
+		if (!currentlyWieldedItem || !TargetPlayer)
+		{
+			std::lock_guard<std::mutex> lock(aimDataMutex);
+			hasValidTarget = false;
+			std::this_thread::sleep_for(std::chrono::milliseconds(5));
+			continue;
+		}
 
-        auto now = std::chrono::high_resolution_clock::now();
-        for (auto it = targetHistoryMap.begin(); it != targetHistoryMap.end();) {
-            float timeSinceLastSeen = std::chrono::duration<float>(now - it->second.lastSeenTime).count();
-            if (timeSinceLastSeen > 5.0f) {
-                it = targetHistoryMap.erase(it);
-            }
-            else {
-                ++it;
-            }
-        }
+		SDK::AProjectileService* weapon = reinterpret_cast<SDK::AProjectileService*>(currentlyWieldedItem);
+		auto params = weapon->WeaponParameters();
+		float reloadDuration = params.ReloadDuration;
 
-        std::this_thread::sleep_for(std::chrono::milliseconds(1));
-    }
+		bool isValidWeapon = false;
+		float bulletSpeed = 7000.0f;
+
+		if (reloadDuration > 1.65f && reloadDuration < 1.75f)
+		{
+			bulletSpeed = 15000.0f;
+			isValidWeapon = true;
+		}
+		else if (reloadDuration > 2.05f && reloadDuration < 2.15f)
+		{
+			bulletSpeed = 10000.0f;
+			isValidWeapon = true;
+		}
+		else if (reloadDuration > 2.25f && reloadDuration < 2.35f)
+		{
+			bulletSpeed = 30000.0f;
+			isValidWeapon = true;
+		}
+
+		if (!isValidWeapon)
+		{
+			std::lock_guard<std::mutex> lock(aimDataMutex);
+			hasValidTarget = false;
+			std::this_thread::sleep_for(std::chrono::milliseconds(5));
+			continue;
+		}
+
+		Vector3 targetPos = TargetPlayer->RootComponent()->WorldLocation();
+
+		Vector3 targetVel = { 0, 0, 0 };
+		auto now = std::chrono::high_resolution_clock::now();
+		auto& history = targetHistoryMap[bestTarget];
+
+		if (history.initialized)
+		{
+			float dt = std::chrono::duration<float>(now - history.lastSeenTime).count();
+			if (dt > 0.001f && dt < 1.0f)
+			{
+				Vector3 rawVel;
+				rawVel.x = (targetPos.x - history.lastPos.x) / dt;
+				rawVel.y = (targetPos.y - history.lastPos.y) / dt;
+				rawVel.z = (targetPos.z - history.lastPos.z) / dt;
+
+				history.velocity.x = (history.velocity.x * 0.85f) + (rawVel.x * 0.15f);
+				history.velocity.y = (history.velocity.y * 0.85f) + (rawVel.y * 0.15f);
+				history.velocity.z = (history.velocity.z * 0.85f) + (rawVel.z * 0.15f);
+				targetVel = history.velocity;
+			}
+		}
+
+		history.lastPos = targetPos;
+		history.lastSeenTime = now;
+		history.initialized = true;
+
+		Vector3 delta = targetPos - camLoc;
+		float distance = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+		float timeToTarget = distance / bulletSpeed;
+
+		Vector3 predictedPos;
+		predictedPos.x = targetPos.x + (targetVel.x * timeToTarget);
+		predictedPos.y = targetPos.y + (targetVel.y * timeToTarget);
+		predictedPos.z = targetPos.z + (targetVel.z * timeToTarget);
+
+		Vector3 deltaPredicted = predictedPos - camLoc;
+		float hyp = sqrtf(deltaPredicted.x * deltaPredicted.x + deltaPredicted.y * deltaPredicted.y);
+
+		FRotator aimRot;
+		aimRot.Pitch = atan2f(deltaPredicted.z, hyp) * (180.0f / 3.14159265358979323846f);
+		aimRot.Yaw = atan2f(deltaPredicted.y, deltaPredicted.x) * (180.0f / 3.14159265358979323846f);
+		aimRot.Roll = 0.f;
+
+		{
+			std::lock_guard<std::mutex> lock(aimDataMutex);
+			calculatedRotation.x = aimRot.Pitch;
+			calculatedRotation.y = aimRot.Yaw;
+			calculatedRotation.z = aimRot.Roll;
+			hasValidTarget = true;
+		}
+
+		for (auto it = targetHistoryMap.begin(); it != targetHistoryMap.end();)
+		{
+			float timeSinceLastSeen = std::chrono::duration<float>(now - it->second.lastSeenTime).count();
+			if (timeSinceLastSeen > 5.0f)
+			{
+				it = targetHistoryMap.erase(it);
+			}
+			else
+			{
+				++it;
+			}
+		}
+
+		std::this_thread::sleep_for(std::chrono::milliseconds(1));
+	}
+}
+
+void WeaponAimbot::WeaponAimbot::ApplicationTick()
+{
+	while (running)
+	{
+		auto startTime = std::chrono::high_resolution_clock::now();
+
+		SDK::APlayerCameraManager* camMgr = Cache::CameraManager;
+		if (!camMgr)
+		{
+			std::this_thread::sleep_for(std::chrono::milliseconds(1));
+			continue;
+		}
+
+		Vector3 aimRotation;
+		bool shouldAim = false;
+		{
+			std::lock_guard<std::mutex> lock(aimDataMutex);
+			if (hasValidTarget)
+			{
+				aimRotation = calculatedRotation;
+				shouldAim = true;
+			}
+		}
+
+		if ((GetAsyncKeyState(VK_LBUTTON) & 0x8000) && shouldAim)
+		{
+			camMgr->WriteCameraRotationSilent(aimRotation);
+		}
+
+		std::this_thread::sleep_for(std::chrono::milliseconds(1));
+	}
 }

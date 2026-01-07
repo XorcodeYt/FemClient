@@ -33,7 +33,7 @@ inline _CDriver* CDriver;
 
 namespace Offsets
 {
-    inline bool useXbx = true; //idk if we ll keep that its shitty as hell
+    inline bool useXbx = false; //idk if we ll keep that its shitty as hell
 
     static const uintptr_t SteamGWorld = 0x8DC7290;
     static const uintptr_t SteamGNames = 0x8CEB418;
@@ -151,6 +151,8 @@ namespace Offsets
     struct AAthenaPlayerCharacter
     {
         static const uintptr_t CameraFOVWhenSprinting = 0xF50;
+        static const uintptr_t FirstPersonCamera = 0xdd0;
+        static const uintptr_t FirstPersonMesh = 0xdc8;
     };
 
     struct UWieldedItemComponent
@@ -380,6 +382,18 @@ namespace Offsets
     {
         static constexpr uintptr_t DamageZones = 0x440;
         static constexpr uintptr_t ActiveHullDamageZones = 0x450;
+    };
+
+    struct FCameraCacheEntry
+    {
+        static const uintptr_t POV = 0x10;
+    };
+
+    struct FMinimalViewInfo
+    {
+        static const uintptr_t Location = 0x0;
+        static const uintptr_t Rotation = 0xC;
+        static const uintptr_t FOV = 0x28;
     };
 }
 
@@ -668,6 +682,198 @@ namespace SDK
         void GetFloatValue(); // Function Engine.CurveFloat.GetFloatValue // Final|Native|Public|BlueprintCallable|BlueprintPure|Const // @ game+0x35e46d0
     };
 
+    class FNameEntry
+    {
+    public:
+        std::string GetNameByIndex(uint32_t index);
+    private:
+        int ChunkSize = 0x4000;
+        int Offset = 0xC;
+    };
+
+    // Global Classes
+    class _UClass
+    {
+    public:
+        bool IsPointerValid(uintptr_t Address);
+        bool IsVector3Valid(Vector3 Vector);
+        bool IsFRotatorValid(FRotator Rotator);
+        bool IsFloatValid(float flt);
+
+        void PrintVec3(Vector3 u)
+        {
+            printf("X: %.2f | Y: %.2f | Z: %.2f\n", u.x, u.y, u.z);
+        }
+
+        std::string EventNameFromBluePrint(const std::string& name)
+        {
+            if (name.find("BP_SkellyFort_RitualSkullCloud_C") != std::string::npos)
+                return "Fort Of The Dammed";
+
+            if (name.find("BP_LegendSkellyFort_SkullCloud_C") != std::string::npos)
+                return "Fort Of Fortune";
+
+            if (name.find("BP_GhostShips_Signal_Flameheart_NetProxy_C") != std::string::npos ||
+                name.find("BP_GhostShip_TornadoCloud_C") != std::string::npos)
+                return "Ghost Fleet";
+
+            if (name.find("BP_SkellyFort_SkullCloud_C") != std::string::npos)
+                return "Skeleton Fort";
+
+            if (name.find("BP_SkellyShip_ShipCloud_C") != std::string::npos)
+                return "Skeleton Fleet";
+
+            if (name.find("BP_AshenLord_SkullCloud_C") != std::string::npos)
+                return "Ashen Winds";
+
+            if (name.find("BP_ReaperTributeShipNetProxy_C") != std::string::npos ||
+                name.find("BP_ReapersTributeShipTemplate_C") != std::string::npos)
+                return "Burning Blade";
+
+            return "";
+        }
+
+
+        std::string ItemBlueprintToName(std::string weaponName)
+        {
+            if (weaponName.starts_with("BP_wpn_flintlock_pistol"))
+                return "Flintlock";
+            else if (weaponName.starts_with("BP_wpn_blunderbuss"))
+                return "Blunderbuss";
+            else if (weaponName.starts_with("BP_wpn_sniper_rifle"))
+                return "Eye Of Reach";
+            else if (weaponName.starts_with("BP_wpn_cutlass"))
+                return "Cutlass";
+            else if (weaponName.starts_with("BP_wpn_dbl_barrel_pistol"))
+                return "Double Barrel Pistol";
+            else if (weaponName.starts_with("BP_wpn_throwing_knife"))
+                return "Throwing Knife";
+            else if (weaponName.starts_with("BP_wpn_harpoon_gun"))
+                return "Harpoon Gun";
+            else if (weaponName.starts_with("BP_wpn_blowpipe"))
+                return "Blowpipe";
+            else if (weaponName.starts_with("BP_gmp_compass"))
+                return "Compass";
+            else if (weaponName.starts_with("BP_tls_shovel"))
+                return "Shovel";
+            else if (weaponName.starts_with("BP_tls_bucket"))
+                return "Bucket";
+            else if (weaponName.starts_with("BP_tls_lantern"))
+                return "Lantern";
+            else if (weaponName.starts_with("BP_tls_speaking_trumpet"))
+                return "Trumpet";
+            else if (weaponName.starts_with("BP_tls_tankard"))
+                return "Grog!";
+            else if (weaponName.starts_with("BP_gmp_pocketwatch"))
+                return "Watch";
+            else if (weaponName.starts_with("BP_FishingRod"))
+                return "Fishing Rod";
+            else if (weaponName.starts_with("BP_Spyglass"))
+                return "Spy Glass";
+            else if (weaponName.starts_with("BP_msc_drum"))
+                return "Drum";
+            else if (weaponName.starts_with("BP_msc_banjo"))
+                return "Banjo";
+            else if (weaponName.starts_with("BP_msc_hurdygurdy"))
+                return "Hurdy Gurdy";
+            else if (weaponName.starts_with("BP_msc_concertina"))
+                return "Concertina";
+            else if (weaponName.starts_with("BP_fod"))
+                return "Food";
+            else if (weaponName.starts_with("BP_gmp_repair"))
+                return "Plank";
+            else
+                return "";
+        }
+
+
+        inline void SetCurveLinearColorDefault(uintptr_t curvePtr, const FLinearColor& color)
+        {
+            if (!curvePtr)
+                return;
+
+            // FloatCurves[4] start at offset 0x30 in UE4.1 UCurveLinearColor
+            uintptr_t floatCurveBase = read<uintptr_t>(curvePtr + 0x30);
+
+            // Offsets of DefaultValue inside each FRichCurve
+            uintptr_t defaultROffset = floatCurveBase + 0x70;         // R
+            uintptr_t defaultGOffset = floatCurveBase + 0x78 + 0x70;  // G
+            uintptr_t defaultBOffset = floatCurveBase + 0x78 * 2 + 0x70; // B
+            uintptr_t defaultAOffset = floatCurveBase + 0x78 * 3 + 0x70; // A
+
+            write<float>(defaultROffset, color.R);
+            write<float>(defaultGOffset, color.G);
+            write<float>(defaultBOffset, color.B);
+            write<float>(defaultAOffset, color.A);
+        }
+
+        void SetCurveFloatValue(uintptr_t curveptr, float value)
+        {
+            if (!curveptr) return;
+
+            uintptr_t addr = curveptr + 0x30;
+
+            FRichCurve rc = read<FRichCurve>(curveptr);
+
+            std::cout << rc.Keys.Data() << std::endl;
+            if (!rc.Keys.Data()) return;
+
+            rc.DefaultValue = value;
+
+            write<FRichCurve>(addr, rc);
+        }
+
+        inline void SetCurveFloatDefaultValue(uintptr_t curvePtr, float value)
+        {
+            if (!curvePtr)
+                return;
+
+            uintptr_t floatCurveAddr = curvePtr + 0x30; // FloatCurve offset inside UCurveFloat
+            uintptr_t defaultValueAddr = floatCurveAddr + 0x70; // DefaultValue offset inside FRichCurve
+
+            write<float>(defaultValueAddr, value);
+        }
+
+        void SetCurveChannel(uintptr_t richCurveAddr, float value)
+        {
+            TArray<FRichCurveKey> keys;
+            keys.Base = richCurveAddr + 0x60;
+
+            if (!keys.Data() || keys.Length() <= 0)
+                return;
+
+            for (int i = 0; i < keys.Length(); ++i)
+            {
+                uintptr_t keyAddr =
+                    read<uintptr_t>(keys.Data()) + i * sizeof(FRichCurveKey);
+
+                write<float>(keyAddr + 0x08, value); // FRichCurveKey::Value
+            }
+        }
+
+        std::string GetName()
+        {
+            auto base = reinterpret_cast<uintptr_t>(this);
+
+            std::string result;
+
+            for (int i = 0; i < 20 && base; ++i)
+            {
+                uint32_t nameIdx = read<uint32_t>(base + 0x24);
+                std::string name = Cache::GNames->GetNameByIndex(nameIdx);
+
+                if (i == 0)
+                    result = name;
+                else
+                    result += "." + name;
+
+                base = read<uintptr_t>(base + 0x30); // SuperStruct
+            }
+
+            return result;
+        }
+    };
+
     class UObject
     {
     public:
@@ -782,6 +988,12 @@ namespace SDK
             auto base = reinterpret_cast<uintptr_t>(this);
             cache = read<FRepMovement>(base + Offsets::AActor::ReplicatedMovement);
             return &cache;
+        }
+
+        _UClass* GetClass() {
+            auto base = reinterpret_cast<uintptr_t>(this);
+            auto addr = read<uintptr_t>(base + 0x08);
+            return reinterpret_cast<_UClass*>(addr);
         }
 
     private:
@@ -1144,6 +1356,14 @@ namespace SDK
             return &cache;
         }
 
+        FCameraCacheEntry* LastFrameCameraCache()
+        {
+            static FCameraCacheEntry cache; // owned storage
+            auto base = reinterpret_cast<uintptr_t>(Cache::CameraManager);
+            cache = read<FCameraCacheEntry>(base + Offsets::APlayerCameraManager::CameraCache + 0x5b0);
+            return &cache;
+        }
+
         float GetDefaultFOV()
         {
             return read<float>(reinterpret_cast<uintptr_t>(Cache::CameraManager) + Offsets::APlayerCameraManager::DefaultFOV + 0x4);
@@ -1160,6 +1380,15 @@ namespace SDK
             write<float>(cameraManager + Offsets::APlayerCameraManager::ViewPitchMax, rotation.Pitch);
             write<float>(cameraManager + Offsets::APlayerCameraManager::ViewYawMin, rotation.Yaw);
             write<float>(cameraManager + Offsets::APlayerCameraManager::ViewYawMax, rotation.Yaw);
+
+            return true;
+        }
+
+        bool WriteCameraRotationSilent(Vector3 rotation) {
+            uintptr_t cameraManager = reinterpret_cast<uintptr_t>(Cache::CameraManager);
+
+            write<Vector3>(cameraManager + 0x410 + Offsets::FCameraCacheEntry::POV + Offsets::FMinimalViewInfo::Rotation, rotation);
+            write<Vector3>(cameraManager + 0x9c0 + Offsets::FCameraCacheEntry::POV + Offsets::FMinimalViewInfo::Rotation, rotation);
 
             return true;
         }
@@ -1503,9 +1732,48 @@ namespace SDK
         }
     };
 
+    class UAthenaCameraComponent : USceneComponent {
+    public:
+        bool WriteCameraRotation(FRotator rotation) {
+            uintptr_t camera = reinterpret_cast<uintptr_t>(this);
+
+            write<float>(camera + Offsets::USceneComponent::WorldRotation - 0x4, 0); // pitch
+            write<float>(camera + Offsets::USceneComponent::WorldRotation, 90);// yaw
+            write<float>(camera + Offsets::USceneComponent::WorldRotation + 0x8, -90); // rolls
+            //write<float>(camera + Offsets::USceneComponent::WorldRotation + 0x4, 0); // rolls
+
+            return true;
+        }
+
+        bool WriteCameraPosition(Vector3 pos) {
+            uintptr_t camera = reinterpret_cast<uintptr_t>(this);
+            write<Vector3>(camera + Offsets::USceneComponent::WorldLocation, pos);
+            return true;
+        }
+
+        Vector3 GetCameraPosition() {
+            uintptr_t camera = reinterpret_cast<uintptr_t>(this);
+            return read<Vector3>(camera + Offsets::USceneComponent::WorldLocation);
+        }
+    };
+
+
     class AAthenaPlayerCharacter : public AAthenaCharacter
     {
     public:
+
+        UAthenaCameraComponent* FirstPersonCamera() {
+            auto base = reinterpret_cast<uintptr_t>(this);
+            auto addr = read<uintptr_t>(base + Offsets::AAthenaPlayerCharacter::FirstPersonCamera);
+            return reinterpret_cast<UAthenaCameraComponent*>(addr);
+        }
+
+        USkeletalMeshComponent* FirstPersonMesh()
+        {
+            auto base = reinterpret_cast<uintptr_t>(this);
+            auto addr = read<uintptr_t>(base + Offsets::AAthenaPlayerCharacter::FirstPersonMesh);
+            return reinterpret_cast<USkeletalMeshComponent*>(addr);
+        }
 
     private:
         char _padding[0x27e0];
@@ -1636,180 +1904,8 @@ namespace SDK
 
     };
 
-
-    // Global Classes
-    class _UClass
-    {
-    public:
-        bool IsPointerValid(uintptr_t Address);
-        bool IsVector3Valid(Vector3 Vector);
-        bool IsFRotatorValid(FRotator Rotator);
-        bool IsFloatValid(float flt);
-
-        void PrintVec3(Vector3 u)
-        {
-            printf("X: %.2f | Y: %.2f | Z: %.2f\n", u.x, u.y, u.z);
-        }
-
-        std::string EventNameFromBluePrint(const std::string& name)
-        {
-            if (name.find("BP_SkellyFort_RitualSkullCloud_C") != std::string::npos)
-                return "Fort Of The Dammed";
-
-            if (name.find("BP_LegendSkellyFort_SkullCloud_C") != std::string::npos)
-                return "Fort Of Fortune";
-
-            if (name.find("BP_GhostShips_Signal_Flameheart_NetProxy_C") != std::string::npos ||
-                name.find("BP_GhostShip_TornadoCloud_C") != std::string::npos)
-                return "Ghost Fleet";
-
-            if (name.find("BP_SkellyFort_SkullCloud_C") != std::string::npos)
-                return "Skeleton Fort";
-
-            if (name.find("BP_SkellyShip_ShipCloud_C") != std::string::npos)
-                return "Skeleton Fleet";
-
-            if (name.find("BP_AshenLord_SkullCloud_C") != std::string::npos)
-                return "Ashen Winds";
-
-            if (name.find("BP_ReaperTributeShipNetProxy_C") != std::string::npos ||
-                name.find("BP_ReapersTributeShipTemplate_C") != std::string::npos)
-                return "Burning Blade";
-
-            return "";
-        }
-
-
-        std::string ItemBlueprintToName(std::string weaponName)
-        {
-            if (weaponName.starts_with("BP_wpn_flintlock_pistol"))
-                return "Flintlock";
-            else if (weaponName.starts_with("BP_wpn_blunderbuss"))
-                return "Blunderbuss";
-            else if (weaponName.starts_with("BP_wpn_sniper_rifle"))
-                return "Eye Of Reach";
-            else if (weaponName.starts_with("BP_wpn_cutlass"))
-                return "Cutlass";
-            else if (weaponName.starts_with("BP_wpn_dbl_barrel_pistol"))
-                return "Double Barrel Pistol";
-            else if (weaponName.starts_with("BP_wpn_throwing_knife"))
-                return "Throwing Knife";
-            else if (weaponName.starts_with("BP_wpn_harpoon_gun"))
-                return "Harpoon Gun";
-            else if (weaponName.starts_with("BP_wpn_blowpipe"))
-                return "Blowpipe";
-            else if (weaponName.starts_with("BP_gmp_compass"))
-                return "Compass";
-            else if (weaponName.starts_with("BP_tls_shovel"))
-                return "Shovel";
-            else if (weaponName.starts_with("BP_tls_bucket"))
-                return "Bucket";
-            else if (weaponName.starts_with("BP_tls_lantern"))
-                return "Lantern";
-            else if (weaponName.starts_with("BP_tls_speaking_trumpet"))
-                return "Trumpet";
-            else if (weaponName.starts_with("BP_tls_tankard"))
-                return "Grog!";
-            else if (weaponName.starts_with("BP_gmp_pocketwatch"))
-                return "Watch";
-            else if (weaponName.starts_with("BP_FishingRod"))
-                return "Fishing Rod";
-            else if (weaponName.starts_with("BP_Spyglass"))
-                return "Spy Glass";
-            else if (weaponName.starts_with("BP_msc_drum"))
-                return "Drum";
-            else if (weaponName.starts_with("BP_msc_banjo"))
-                return "Banjo";
-            else if (weaponName.starts_with("BP_msc_hurdygurdy"))
-                return "Hurdy Gurdy";
-            else if (weaponName.starts_with("BP_msc_concertina"))
-                return "Concertina";
-            else if (weaponName.starts_with("BP_fod"))
-                return "Food";
-            else if (weaponName.starts_with("BP_gmp_repair"))
-                return "Plank";
-            else
-                return "";
-        }
-
-
-        inline void SetCurveLinearColorDefault(uintptr_t curvePtr, const FLinearColor& color)
-        {
-            if (!curvePtr)
-                return;
-
-            // FloatCurves[4] start at offset 0x30 in UE4.1 UCurveLinearColor
-            uintptr_t floatCurveBase = read<uintptr_t>(curvePtr + 0x30);
-
-            // Offsets of DefaultValue inside each FRichCurve
-            uintptr_t defaultROffset = floatCurveBase + 0x70;         // R
-            uintptr_t defaultGOffset = floatCurveBase + 0x78 + 0x70;  // G
-            uintptr_t defaultBOffset = floatCurveBase + 0x78 * 2 + 0x70; // B
-            uintptr_t defaultAOffset = floatCurveBase + 0x78 * 3 + 0x70; // A
-
-            write<float>(defaultROffset, color.R);
-            write<float>(defaultGOffset, color.G);
-            write<float>(defaultBOffset, color.B);
-            write<float>(defaultAOffset, color.A);
-        }
-
-        void SetCurveFloatValue(uintptr_t curveptr, float value)
-        {
-            if (!curveptr) return;
-
-            uintptr_t addr = curveptr + 0x30;
-
-            FRichCurve rc = read<FRichCurve>(curveptr);
-
-            std::cout << rc.Keys.Data() << std::endl;
-            if (!rc.Keys.Data()) return;
-
-            rc.DefaultValue = value;
-
-            write<FRichCurve>(addr, rc);
-        }
-
-        inline void SetCurveFloatDefaultValue(uintptr_t curvePtr, float value)
-        {
-            if (!curvePtr)
-                return;
-
-            uintptr_t floatCurveAddr = curvePtr + 0x30; // FloatCurve offset inside UCurveFloat
-            uintptr_t defaultValueAddr = floatCurveAddr + 0x70; // DefaultValue offset inside FRichCurve
-
-            write<float>(defaultValueAddr, value);
-        }
-
-        void SetCurveChannel(uintptr_t richCurveAddr, float value)
-        {
-            TArray<FRichCurveKey> keys;
-            keys.Base = richCurveAddr + 0x60;
-
-            if (!keys.Data() || keys.Length() <= 0)
-                return;
-
-            for (int i = 0; i < keys.Length(); ++i)
-            {
-                uintptr_t keyAddr =
-                   read<uintptr_t>(keys.Data()) + i * sizeof(FRichCurveKey);
-
-                write<float>(keyAddr + 0x08, value); // FRichCurveKey::Value
-            }
-        }
-
-    };
-
     inline _UClass* UClass;
-
-    class FNameEntry
-    {
-    public:
-        std::string GetNameByIndex(uint32_t index);
-    private:
-        int ChunkSize = 0x4000;
-        int Offset = 0xC;
-    };
-
+    
     inline FNameEntry* FName;
 }
 

@@ -14,6 +14,12 @@ void WireframeSail::WireframeSail::OnStop()
 {
 	running = false;
 
+    for (auto& Sail : Sails)
+    {
+        SDK::USkeletalMeshComponent* mesh = read<SDK::USkeletalMeshComponent*>(reinterpret_cast<uintptr_t>(Sail.actor) + 0x3b0);
+        mesh->Wireframe(false);
+    }
+
 	if (worker.joinable())
 		worker.join();
 }
@@ -36,11 +42,8 @@ void WireframeSail::WireframeSail::Tick()
 
         for (auto& Sail : Sails)
         {
-            auto mesh = read<uintptr_t>(reinterpret_cast<uintptr_t>(Sail.actor) + 0x508);
-            auto wireframe = read<bool>(mesh + 0x660);
-            write<bool>(mesh + 0x660, true);
-
-            
+            SDK::USkeletalMeshComponent* mesh = read<SDK::USkeletalMeshComponent*>(reinterpret_cast<uintptr_t>(Sail.actor) + 0x3b0);
+            mesh->Wireframe(true);
         }
 
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
