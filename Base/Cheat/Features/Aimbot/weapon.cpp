@@ -249,9 +249,16 @@ void WeaponAimbot::WeaponAimbot::ApplicationTick()
 			}
 		}
 
+		float pitch = aimRotation.x * (3.14159265358979323846f / 180.0f);
+		float yaw = aimRotation.y * (3.14159265358979323846f / 180.0f);
+
 		if ((GetAsyncKeyState(VK_LBUTTON) & 0x8000) && shouldAim)
 		{
-			camMgr->WriteCameraRotationSilent(aimRotation);
+			camMgr->SetCameraLocationAndRotation(aimRotation);
+
+			Vector3 loc = { 0,0,0 };
+
+			Cache::AcknoledgedPawn->RootComponent()->SetWorldLocation(loc);
 		}
 
 		std::this_thread::sleep_for(std::chrono::milliseconds(1));

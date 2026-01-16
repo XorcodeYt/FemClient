@@ -121,6 +121,12 @@ namespace Offsets
     {
         static const uintptr_t PlayerName = 0x3A8;
         static const uintptr_t PlayerId = 0x3c8;
+        static const uintptr_t PlayerActivityComponent = 0x468;
+    };
+
+    struct UPlayerActivityComponent
+    {
+        static const uintptr_t CurrentActivity = 0xC0;
     };
 
     struct AAthenaCharacter
@@ -614,15 +620,12 @@ namespace SDK
         char UnknownData_6E[0x2]; // 0x6e(0x02)
     };
 
+    
 
-    // ScriptStruct Athena.ReplicatedShipMovement
-// Size: 0xa8 (Inherited: 0x00)
     struct FReplicatedShipMovement {
         FRepMovement Movement; // 0x00(0x38)
         FNetTimeStampCalculator MovementTimestamp; // 0x38(0x70)
     };
-
-
 
 
     struct FMinimalViewInfo {
@@ -681,6 +684,135 @@ namespace SDK
 
         void GetFloatValue(); // Function Engine.CurveFloat.GetFloatValue // Final|Native|Public|BlueprintCallable|BlueprintPure|Const // @ game+0x35e46d0
     };
+
+    struct FSessionTemplate
+    {
+        char pad_0x00[0x14]; // 0x00(0x14)
+        int32_t MaxPlayers; // 0x14(0x04)
+    };
+
+    struct FCrewSessionTemplate : FSessionTemplate
+    {
+        char pad_0x18[0x20]; // 0x18(0x20) - Reste de la structure jusqu'à 0x38
+    };
+
+    struct FCrew
+    {
+        char pad_0x00[0x20]; // 0x00(0x20) - Padding pour CrewId, SessionId
+        char pad_0x20[0x10]; // 0x00(0x20) - Padding pour CrewId, SessionId
+        //struct TArray<struct APlayerState*> Players; // 0x20(0x10)
+        struct FCrewSessionTemplate CrewSessionTemplate; // 0x30(0x38)
+        char pad_0x68[0x38]; // 0x68(0x38) - Padding pour le reste (LiveryID jusqu'à la fin)
+    };
+
+    // ScriptStruct Athena.ProjectileAim
+    // Size: 0x50 (Inherited: 0x00)
+    struct FProjectileAim {
+        struct Vector3 AimDirection; // 0x00(0x0c)
+        struct Vector3 AimPosition; // 0x0c(0x0c)
+        struct UPrimitiveComponent* AimBase; // 0x18(0x08)
+        struct FTransform AimBaseTransform; // 0x20(0x30)
+    };
+
+    // ScriptStruct Athena.WeaponProjectile
+    // Size: 0x360 (Inherited: 0x00)
+    struct FWeaponProjectile {
+        char UnknownData_0[0x120]; // 0x00(0x120)
+        struct FProjectileAim AimData; // 0x120(0x50)
+        struct UObject* WeaponMesh; // 0x170(0x08)
+        char UnknownData_178[0x1e8]; // 0x178(0x1e8)
+    };
+
+    // ScriptStruct Athena.ProjectileAttackGroup
+    // Size: 0x80 (Inherited: 0x00)
+    struct FProjectileAttackGroup {
+        struct TArray<struct FWeaponProjectile> Projectiles; // 0x00(0x10)
+        struct AActor* Instigator; // 0x10(0x08)
+        char UnknownData_18[0x8]; // 0x18(0x08)
+        struct AActor* HomingTarget; // 0x20(0x08)
+        char UnknownData_28[0x10]; // 0x58(0x28)
+        char UnknownData_38[0x18]; // 0x38(0x18)
+        struct UClass* DamagerType; // 0x50(0x08)
+        char UnknownData_58[0x28]; // 0x58(0x28)
+    };
+
+    // ScriptStruct Athena.WeaponProjectileParams
+// Size: 0xe0 (Inherited: 0x00)
+    struct FWeaponProjectileParams {
+        float Damage; // 0x00(0x04)
+        float DamageMultiplierAtMaximumRange; // 0x04(0x04)
+        float LifeTime; // 0x08(0x04)
+        float TrailFadeOutTime; // 0x0c(0x04)
+        float Velocity; // 0x10(0x04)
+        float TimeBeforeApplyingGravity; // 0x14(0x04)
+        float GravityFalloffTimeScalar; // 0x18(0x04)
+        float DownForceVelocityFractionPerSecond; // 0x1c(0x04)
+        float VelocityDampeningPerSecond; // 0x20(0x04)
+        FLinearColor Color; // 0x24(0x10)
+        float TrailWidth; // 0x34(0x04)
+        float EmissiveScaleDay; // 0x38(0x04)
+        float EmissiveScaleNight; // 0x3c(0x04)
+        float TrailStartRadius; // 0x40(0x04)
+        float TrailDistanceMultiplier; // 0x44(0x04)
+        struct UClass* ProjectileId; // 0x48(0x08)
+        char HealthChangeReason; // 0x50(0x01)
+        char UnknownData_51[0x3]; // 0x51(0x03)
+    };
+
+    // Size: 0x1c (Inherited: 0x00)
+    struct FProjectileShotParams {
+        int32_t InaccuracySeed; // 0x00(0x04)
+        float ProjectileDistributionMaxAngle; // 0x04(0x04)
+        int32_t NumberOfProjectiles; // 0x08(0x04)
+        float ProjectileMaximumRange; // 0x0c(0x04)
+        float ProjectileHitScanMaximumRange; // 0x10(0x04)
+        float ProjectileDamage; // 0x14(0x04)
+        float ProjectileDamageMultiplierAtMaximumRange; // 0x18(0x04)
+    };
+
+    // ScriptStruct Athena.ProjectileWeaponParameters
+    // Size: 0x250 (Inherited: 0x00)
+    struct FProjectileWeaponParameters {
+        int32_t AmmoClipSize; // 0x00(0x04)
+        int32_t AmmoCostPerShot; // 0x04(0x04)
+        float ChargingDuration; // 0x08(0x04)
+        float EquipDuration; // 0x0c(0x04)
+        float IntoAimingDuration; // 0x10(0x04)
+        float RecoilDuration; // 0x14(0x04)
+        float ReloadDuration; // 0x18(0x04)
+        FProjectileShotParams HipFireProjectileShotParams; // 0x1c(0x1c)
+        FProjectileShotParams AimDownSightsProjectileShotParams; // 0x38(0x1c)
+        int32_t InaccuracySeed; // 0x54(0x04)
+        float ProjectileDistributionMaxAngle; // 0x58(0x04)
+        int32_t NumberOfProjectiles; // 0x5c(0x04)
+        float ProjectileMaximumRange; // 0x60(0x04)
+        float ProjectileHitScanMaximumRange; // 0x64(0x04)
+        float ProjectileDamage; // 0x68(0x04)
+        float ProjectileDamageMultiplierAtMaximumRange; // 0x6c(0x04)
+        struct UClass* DamagerType; // 0x70(0x08)
+        struct UClass* ProjectileId; // 0x78(0x08)
+        FWeaponProjectileParams AmmoParams; // 0x80(0xe0)
+        float InheritWielderVelocityMultiplier; // 0x160(0x04)
+        bool UsesHoming; // 0x164(0x01)
+        char UnknownData_165[0x3]; // 0x165(0x03)
+        float HomingDegreesPerSecond; // 0x168(0x04)
+        float HomingConeAngle; // 0x16c(0x04)
+        bool UsesScope; // 0x170(0x01)
+        char UnknownData_171[0x3]; // 0x171(0x03)
+        float ZoomedRecoilDurationIncrease; // 0x174(0x04)
+        float SecondsUntilZoomStarts; // 0x178(0x04)
+        float SecondsUntilPostStarts; // 0x17c(0x04)
+        float WeaponFiredAINoiseRange; // 0x180(0x04)
+        float MaximumRequestPositionDelta; // 0x184(0x04)
+        float MaximumRequestAngleDelta; // 0x188(0x04)
+        float TimeoutTolerance; // 0x18c(0x04)
+        float AimingMoveSpeedScalar; // 0x190(0x04)
+        char AimSensitivitySettingCategory; // 0x194(0x01)
+        char UnknownData_195[0x3]; // 0x195(0x03)
+        float InAimFOV; // 0x198(0x04)
+        float BlendSpeed; // 0x19c(0x04)
+    };
+
 
     class FNameEntry
     {
@@ -879,6 +1011,12 @@ namespace SDK
     public:
         virtual ~UObject() = default; // Virtual destructor if the class has vtable
 
+        _UClass* GetClass() {
+            auto base = reinterpret_cast<uintptr_t>(this);
+            auto addr = read<uintptr_t>(base + 0x08);
+            return reinterpret_cast<_UClass*>(addr);
+        }
+
     private:
         char __pad0x10[0x28]; // UObject base padding
     };
@@ -952,6 +1090,9 @@ namespace SDK
 
     };
 
+    struct UActorComponent : UObject {
+
+    };
 
     class AActor : public UObject
     {
@@ -990,10 +1131,11 @@ namespace SDK
             return &cache;
         }
 
-        _UClass* GetClass() {
-            auto base = reinterpret_cast<uintptr_t>(this);
-            auto addr = read<uintptr_t>(base + 0x08);
-            return reinterpret_cast<_UClass*>(addr);
+        TArray<UActorComponent*> GetComponents() const
+        {
+            TArray<UActorComponent*> arr;
+            arr.Base = reinterpret_cast<uintptr_t>(this) + 0x270;
+            return arr;
         }
 
     private:
@@ -1056,17 +1198,58 @@ namespace SDK
 
     inline UAthenaGameViewportClient* AthenaGameViewportClient;
 
-
     inline UWorld* World;
 
+    class ACrewService
+    {
+    public:
+        TArray<FCrew> Crews()
+        {
+            TArray<FCrew> arr;
+            arr.Base = reinterpret_cast<uintptr_t>(this) + 0x478;
+            return arr;
+        }
+    };
 
+    class AProjectileService : public AActor
+    {
+    public:
+        FProjectileWeaponParameters WeaponParameters()
+        {
+            auto base = reinterpret_cast<uintptr_t>(this);
+            return read<FProjectileWeaponParameters>(
+                base + Offsets::AProjectileWeapon::WeaponParameters
+            );
+        }
 
+        TArray<FWeaponProjectile> DeadProjectiles() {
+            TArray<FWeaponProjectile> arr;
+            arr.Base = reinterpret_cast<uintptr_t>(this) + 0x3c8;
+            return arr;
+        }
+
+        TArray<FProjectileAttackGroup> ProjectileAttackGroups() {
+            TArray<FProjectileAttackGroup> arr;
+            arr.Base = reinterpret_cast<uintptr_t>(this) + 0x498;
+            return arr;
+        }
+    };
 
     class AGameState
     {
     public:
+        ACrewService* CrewService()
+        {
+            auto addr = read<uintptr_t>(reinterpret_cast<uintptr_t>(this) + 0x5d0);
+            return reinterpret_cast<ACrewService*>(addr);
+        }
 
-    };
+        AProjectileService* ProjectileService()
+        {
+            auto addr = read<uintptr_t>(reinterpret_cast<uintptr_t>(this) + 0x6b0);
+            return reinterpret_cast<AProjectileService*>(addr);
+        }
+    }; 
 
     class UGameInstance
     {
@@ -1152,6 +1335,12 @@ namespace SDK
             auto value = read<Vector3>(base + Offsets::UCharacterMovementComponent::Velocity);
             return value;
         }
+
+        Vector3 SetVelocity(Vector3 vel)
+        {
+            auto base = reinterpret_cast<uintptr_t>(this);
+            return write<Vector3>(base + Offsets::UCharacterMovementComponent::Velocity, vel);
+        }
     };
 
     namespace PlayerBones {
@@ -1226,6 +1415,9 @@ namespace SDK
             return write<bool>(reinterpret_cast<uintptr_t>(this) + 0x660, New);
         }
 
+        Vector3 ResizeMesh(Vector3 New) {
+            return write<Vector3>(reinterpret_cast<uintptr_t>(this) + 0x110, New);
+        }
     };
 
 
@@ -1312,6 +1504,13 @@ namespace SDK
             return addr;
         }
 
+        Vector3 SetWorldLocation(Vector3 New)
+        {
+            auto base = reinterpret_cast<uintptr_t>(this);
+            auto addr = write<Vector3>(base + Offsets::USceneComponent::WorldLocation, New);
+            return addr;
+        }
+
         Vector3 Scale3D()
         {
             auto base = reinterpret_cast<uintptr_t>(this);
@@ -1384,12 +1583,11 @@ namespace SDK
             return true;
         }
 
-        bool WriteCameraRotationSilent(Vector3 rotation) {
+        bool SetCameraLocationAndRotation(Vector3 rotation) {
             uintptr_t cameraManager = reinterpret_cast<uintptr_t>(Cache::CameraManager);
 
             write<Vector3>(cameraManager + 0x410 + Offsets::FCameraCacheEntry::POV + Offsets::FMinimalViewInfo::Rotation, rotation);
             write<Vector3>(cameraManager + 0x9c0 + Offsets::FCameraCacheEntry::POV + Offsets::FMinimalViewInfo::Rotation, rotation);
-
             return true;
         }
 
@@ -1448,82 +1646,7 @@ namespace SDK
 
 
 
-    // ScriptStruct Athena.WeaponProjectileParams
-// Size: 0xe0 (Inherited: 0x00)
-    struct FWeaponProjectileParams {
-        float Damage; // 0x00(0x04)
-        float DamageMultiplierAtMaximumRange; // 0x04(0x04)
-        float LifeTime; // 0x08(0x04)
-        float TrailFadeOutTime; // 0x0c(0x04)
-        float Velocity; // 0x10(0x04)
-        float TimeBeforeApplyingGravity; // 0x14(0x04)
-        float GravityFalloffTimeScalar; // 0x18(0x04)
-        float DownForceVelocityFractionPerSecond; // 0x1c(0x04)
-        float VelocityDampeningPerSecond; // 0x20(0x04)
-        FLinearColor Color; // 0x24(0x10)
-        float TrailWidth; // 0x34(0x04)
-        float EmissiveScaleDay; // 0x38(0x04)
-        float EmissiveScaleNight; // 0x3c(0x04)
-        float TrailStartRadius; // 0x40(0x04)
-        float TrailDistanceMultiplier; // 0x44(0x04)
-        struct UClass* ProjectileId; // 0x48(0x08)
-        char HealthChangeReason; // 0x50(0x01)
-        char UnknownData_51[0x3]; // 0x51(0x03)
-    };
-
-    // Size: 0x1c (Inherited: 0x00)
-    struct FProjectileShotParams {
-        int32_t InaccuracySeed; // 0x00(0x04)
-        float ProjectileDistributionMaxAngle; // 0x04(0x04)
-        int32_t NumberOfProjectiles; // 0x08(0x04)
-        float ProjectileMaximumRange; // 0x0c(0x04)
-        float ProjectileHitScanMaximumRange; // 0x10(0x04)
-        float ProjectileDamage; // 0x14(0x04)
-        float ProjectileDamageMultiplierAtMaximumRange; // 0x18(0x04)
-    };
-
-    // ScriptStruct Athena.ProjectileWeaponParameters
-// Size: 0x250 (Inherited: 0x00)
-    struct FProjectileWeaponParameters {
-        int32_t AmmoClipSize; // 0x00(0x04)
-        int32_t AmmoCostPerShot; // 0x04(0x04)
-        float ChargingDuration; // 0x08(0x04)
-        float EquipDuration; // 0x0c(0x04)
-        float IntoAimingDuration; // 0x10(0x04)
-        float RecoilDuration; // 0x14(0x04)
-        float ReloadDuration; // 0x18(0x04)
-        FProjectileShotParams HipFireProjectileShotParams; // 0x1c(0x1c)
-        FProjectileShotParams AimDownSightsProjectileShotParams; // 0x38(0x1c)
-        int32_t InaccuracySeed; // 0x54(0x04)
-        float ProjectileDistributionMaxAngle; // 0x58(0x04)
-        int32_t NumberOfProjectiles; // 0x5c(0x04)
-        float ProjectileMaximumRange; // 0x60(0x04)
-        float ProjectileHitScanMaximumRange; // 0x64(0x04)
-        float ProjectileDamage; // 0x68(0x04)
-        float ProjectileDamageMultiplierAtMaximumRange; // 0x6c(0x04)
-        struct UClass* DamagerType; // 0x70(0x08)
-        struct UClass* ProjectileId; // 0x78(0x08)
-        FWeaponProjectileParams AmmoParams; // 0x80(0xe0)
-        float InheritWielderVelocityMultiplier; // 0x160(0x04)
-        bool UsesHoming; // 0x164(0x01)
-        char UnknownData_165[0x3]; // 0x165(0x03)
-        float HomingDegreesPerSecond; // 0x168(0x04)
-        float HomingConeAngle; // 0x16c(0x04)
-        bool UsesScope; // 0x170(0x01)
-        char UnknownData_171[0x3]; // 0x171(0x03)
-        float ZoomedRecoilDurationIncrease; // 0x174(0x04)
-        float SecondsUntilZoomStarts; // 0x178(0x04)
-        float SecondsUntilPostStarts; // 0x17c(0x04)
-        float WeaponFiredAINoiseRange; // 0x180(0x04)
-        float MaximumRequestPositionDelta; // 0x184(0x04)
-        float MaximumRequestAngleDelta; // 0x188(0x04)
-        float TimeoutTolerance; // 0x18c(0x04)
-        float AimingMoveSpeedScalar; // 0x190(0x04)
-        char AimSensitivitySettingCategory; // 0x194(0x01)
-        char UnknownData_195[0x3]; // 0x195(0x03)
-        float InAimFOV; // 0x198(0x04)
-        float BlendSpeed; // 0x19c(0x04)
-    };
+    
 
     // ScriptStruct Engine.Vector_NetQuantize10
 // Size: 0x0c (Inherited: 0x0c)
@@ -1546,17 +1669,9 @@ namespace SDK
 
     };
 
-    class AProjectileService : public AActor
-    {
-    public:
-        FProjectileWeaponParameters WeaponParameters()
-        {
-            auto base = reinterpret_cast<uintptr_t>(this);
-            return read<FProjectileWeaponParameters>(
-                base + Offsets::AProjectileWeapon::WeaponParameters
-            );
-        }
-    };
+
+
+    
 
     struct LinearColor
     {
@@ -1773,6 +1888,13 @@ namespace SDK
             auto base = reinterpret_cast<uintptr_t>(this);
             auto addr = read<uintptr_t>(base + Offsets::AAthenaPlayerCharacter::FirstPersonMesh);
             return reinterpret_cast<USkeletalMeshComponent*>(addr);
+        }
+
+        void Jump() {
+            auto base = reinterpret_cast<uintptr_t>(this);
+            uint8_t flags = read<uint8_t>(base + 0x4C8);
+            flags |= 1 << 2;
+            write<uint8_t>(base + 0x4C8, flags);
         }
 
     private:
@@ -2156,7 +2278,7 @@ inline std::vector<EntityShips> Ships;
 
 typedef struct _EntityPlayers
 {
-    SDK::AActor* actor;
+    SDK::AAthenaPlayerCharacter* actor;
     std::string name;
 } EntityPlayers;
 
@@ -2197,3 +2319,13 @@ typedef struct _EntityLightingController
 } EntityLightingController;
 
 inline std::vector<_EntityLightingController> LightingController;
+
+
+
+typedef struct _EntityInteractable
+{
+    SDK::AActor* actor;
+    std::string name;
+} EntityInteractable;
+
+inline std::vector<_EntityInteractable> Interactable;

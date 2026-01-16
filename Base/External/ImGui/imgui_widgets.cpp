@@ -1227,6 +1227,7 @@ struct CheckboxAnimState {
 static std::map<ImGuiID, float> g_CheckboxAnimations;
 
 bool ImGui::Checkbox(const char* label, bool* v) {
+    ImGui::PushItemWidth(-1.0f);
     ImGuiWindow* window = ImGui::GetCurrentWindow();
     if (window->SkipItems)
         return false;
@@ -1302,10 +1303,10 @@ bool ImGui::Checkbox(const char* label, bool* v) {
         const ImVec2 label_pos = ImVec2(pos.x, pos.y + (square_sz - label_size.y) * 0.5f);
         ImGui::RenderText(label_pos, label);
     }
+    ImGui::PopItemWidth();
 
     return pressed;
 }
-
 template<typename T>
 bool ImGui::CheckboxFlagsT(const char* label, T* flags, T flags_value)
 {
@@ -3295,6 +3296,8 @@ bool ImGui::SliderBehavior(const ImRect& bb, ImGuiID id, ImGuiDataType data_type
 // Read code of e.g. SliderFloat(), SliderInt() etc. or examples in 'Demo->Widgets->Data Types' to understand how to use this function directly.
 bool ImGui::SliderScalar(const char* label, ImGuiDataType data_type, void* p_data, const void* p_min, const void* p_max, const char* format, ImGuiSliderFlags flags)
 {
+    ImGui::PushItemWidth(-1.0f);
+
     ImGuiWindow* window = ImGui::GetCurrentWindow();
     if (window->SkipItems)
         return false;
@@ -3303,6 +3306,7 @@ bool ImGui::SliderScalar(const char* label, ImGuiDataType data_type, void* p_dat
     const ImGuiStyle& style = g.Style;
     const ImGuiID id = window->GetID(label);
     const float w = ImGui::CalcItemWidth();
+
 
     // Format par défaut si non spécifié
     if (format == NULL)
@@ -3463,6 +3467,8 @@ bool ImGui::SliderScalar(const char* label, ImGuiDataType data_type, void* p_dat
     // Grab (poignée circulaire)
     ImU32 final_grab_col = (held || hovered) ? grab_hover_col : grab_col;
     draw_list->AddCircleFilled(grab_center, grab_size * 0.5f, final_grab_col, 16);
+
+    ImGui::PopItemWidth();
 
     return value_changed;
 }
@@ -4965,8 +4971,7 @@ bool ImGui::InputTextEx(const char* label, const char* hint, char* buf, int buf_
         if (state != NULL)
             state->CursorClamp();
         //if (is_readonly && state != NULL)
-        //    state->TextA
-        // ; // Uncomment to facilitate debugging, but we otherwise prefer to keep/amortize th allocation.
+        //    state->TextA.clear(); // Uncomment to facilitate debugging, but we otherwise prefer to keep/amortize th allocation.
     }
     if (state != NULL)
         state->TextSrc = is_readonly ? buf : state->TextA.Data;
@@ -5812,171 +5817,242 @@ static void ColorEditRestoreHS(const float* col, float* H, float* S, float* V)
 // Edit colors components (each component in 0.0f..1.0f range).
 // See enum ImGuiColorEditFlags_ for available options. e.g. Only access 3 floats if ImGuiColorEditFlags_NoAlpha flag is set.
 // With typical options: Left-click on color square to open color picker. Right-click to open option menu. Ctrl+Click over input fields to edit them and TAB to go to next item.
-// Map globale pour les animations du color picker
-// Map globale pour stocker l'état HSV de chaque color picker
-static std::map<ImGuiID, ImVec4> g_ColorPickerHSV;
-
 bool ImGui::ColorEdit4(const char* label, float col[4], ImGuiColorEditFlags flags)
 {
+    ImGui::PushItemWidth(-1.0f);
     ImGuiWindow* window = GetCurrentWindow();
     if (window->SkipItems)
         return false;
 
     ImGuiContext& g = *GImGui;
     const ImGuiStyle& style = g.Style;
-    const ImGuiID id = window->GetID(label);
-    const ImVec2 label_size = CalcTextSize(label, NULL, true);
+    const float square_sz = 20.0f; // Taille du preview de couleur
+    const char* label_display_end = FindRenderedTextEnd(label);
+    float w_full = CalcItemWidth(); //caca
+    g.NextItemData.ClearFlags();
 
     BeginGroup();
     PushID(label);
+    const bool set_current_color_edit_id = (g.ColorEditCurrentID == 0);
+    if (set_current_color_edit_id)
+        g.ColorEditCurrentID = window->IDStack.back();
 
-    // Taille de la preview
-    const float preview_size = 24.0f;
-    const ImVec2 pos = window->DC.CursorPos;
+    // If we're not showing any slider there's no point in doing any HSV conversions
+    const ImGuiColorEditFlags flags_untouched = flags;
+    if (flags & ImGuiColorEditFlags_NoInputs)
+        flags = (flags & (~ImGuiColorEditFlags_DisplayMask_)) | ImGuiColorEditFlags_DisplayRGB | ImGuiColorEditFlags_NoOptions;
+
+    // Context menu: display and modify options (before defaults are applied)
+    if (!(flags & ImGuiColorEditFlags_NoOptions))
+        ColorEditOptionsPopup(col, flags);
+
+    // Read stored options
+    if (!(flags & ImGuiColorEditFlags_DisplayMask_))
+        flags |= (g.ColorEditOptions & ImGuiColorEditFlags_DisplayMask_);
+    if (!(flags & ImGuiColorEditFlags_DataTypeMask_))
+        flags |= (g.ColorEditOptions & ImGuiColorEditFlags_DataTypeMask_);
+    if (!(flags & ImGuiColorEditFlags_PickerMask_))
+        flags |= (g.ColorEditOptions & ImGuiColorEditFlags_PickerMask_);
+    if (!(flags & ImGuiColorEditFlags_InputMask_))
+        flags |= (g.ColorEditOptions & ImGuiColorEditFlags_InputMask_);
+    flags |= (g.ColorEditOptions & ~(ImGuiColorEditFlags_DisplayMask_ | ImGuiColorEditFlags_DataTypeMask_ | ImGuiColorEditFlags_PickerMask_ | ImGuiColorEditFlags_InputMask_));
+    IM_ASSERT(ImIsPowerOfTwo(flags & ImGuiColorEditFlags_DisplayMask_));
+    IM_ASSERT(ImIsPowerOfTwo(flags & ImGuiColorEditFlags_InputMask_));
+
+    const bool alpha = (flags & ImGuiColorEditFlags_NoAlpha) == 0;
+    const bool hdr = (flags & ImGuiColorEditFlags_HDR) != 0;
+    const int components = alpha ? 4 : 3;
+    const float w_button = (flags & ImGuiColorEditFlags_NoSmallPreview) ? 0.0f : (square_sz + style.ItemInnerSpacing.x);
+    const float w_inputs = ImMax(w_full - w_button, 1.0f);
+    w_full = w_inputs + w_button;
+
+    // Convert to the formats we need
+    float f[4] = { col[0], col[1], col[2], alpha ? col[3] : 1.0f };
+    if ((flags & ImGuiColorEditFlags_InputHSV) && (flags & ImGuiColorEditFlags_DisplayRGB))
+        ColorConvertHSVtoRGB(f[0], f[1], f[2], f[0], f[1], f[2]);
+    else if ((flags & ImGuiColorEditFlags_InputRGB) && (flags & ImGuiColorEditFlags_DisplayHSV))
+    {
+        ColorConvertRGBtoHSV(f[0], f[1], f[2], f[0], f[1], f[2]);
+        ColorEditRestoreHS(col, &f[0], &f[1], &f[2]);
+    }
+    int i[4] = { IM_F32_TO_INT8_UNBOUND(f[0]), IM_F32_TO_INT8_UNBOUND(f[1]), IM_F32_TO_INT8_UNBOUND(f[2]), IM_F32_TO_INT8_UNBOUND(f[3]) };
 
     bool value_changed = false;
+    bool value_changed_as_float = false;
 
-    // Preview avec label
-    if (label_size.x > 0.0f)
+    const ImVec2 pos = window->DC.CursorPos;
+    const ImVec2 label_size = CalcTextSize(label, label_display_end, true);
+
+    // Label à gauche
+    if (label != label_display_end && !(flags & ImGuiColorEditFlags_NoLabel))
     {
-        TextUnformatted(label);
-        SameLine();
+        const ImVec2 label_pos = ImVec2(pos.x, pos.y + (square_sz - label_size.y) * 0.5f);
+        RenderText(label_pos, label, label_display_end);
     }
 
-    // Preview cliquable
-    ImVec4 col_v4(col[0], col[1], col[2], col[3]);
-    if (ColorButton("##preview", col_v4, ImGuiColorEditFlags_None, ImVec2(preview_size, preview_size)))
-    {
-        OpenPopup("picker");
-    }
+    // Position du color preview et des inputs à droite
+    const float inputs_offset_x = w_full - w_inputs - w_button;
+    window->DC.CursorPos.x = pos.x + inputs_offset_x;
 
-    // Popup du picker
-    if (BeginPopup("picker"))
+    ImGuiWindow* picker_active_window = NULL;
+    if (!(flags & ImGuiColorEditFlags_NoSmallPreview))
     {
-        // Récupérer ou initialiser l'état HSV
-        if (g_ColorPickerHSV.find(id) == g_ColorPickerHSV.end())
+        // Position du color button à droite
+        const float button_offset_x = w_full - w_button + 4;
+        window->DC.CursorPos = ImVec2(pos.x + button_offset_x, pos.y);
+
+        const ImVec4 col_v4(col[0], col[1], col[2], alpha ? col[3] : 1.0f);
+
+        // Rendu custom du color button avec style épuré
+        const ImGuiID button_id = window->GetID("##ColorButton");
+        const ImVec2 button_pos = window->DC.CursorPos;
+        const ImRect button_bb(button_pos, button_pos + ImVec2(square_sz, square_sz));
+
+        ItemSize(button_bb, 0.0f);
+        if (!ItemAdd(button_bb, button_id))
         {
-            float h, s, v;
-            ColorConvertRGBtoHSV(col[0], col[1], col[2], h, s, v);
-            g_ColorPickerHSV[id] = ImVec4(h, s, v, col[3]);
+            PopID();
+            EndGroup();
+            return value_changed;
         }
 
-        ImVec4& hsv = g_ColorPickerHSV[id];
+        bool hovered, held;
+        bool pressed = ButtonBehavior(button_bb, button_id, &hovered, &held);
 
-        const float picker_size = 180.0f;
-        const float wheel_thickness = 20.0f;
-        const float wheel_radius = picker_size * 0.5f;
-        const float sv_size = wheel_radius - wheel_thickness - 10.0f;
+        // Couleurs du style épuré
+        ImU32 border_col = GetColorU32(ImVec4(50 / 255.0f, 50 / 255.0f, 55 / 255.0f, 1.0f));
+        ImU32 hover_col = GetColorU32(ImVec4(70 / 255.0f, 70 / 255.0f, 75 / 255.0f, 0.3f));
+        const float rounding = 3.0f;
 
-        ImDrawList* draw_list = GetWindowDrawList();
-        ImVec2 picker_pos = GetCursorScreenPos();
-        ImVec2 center = ImVec2(picker_pos.x + picker_size * 0.5f, picker_pos.y + picker_size * 0.5f);
+        ImDrawList* draw_list = window->DrawList;
 
-        // === ROUE DES COULEURS ===
-        const int segments = 48;
-        for (int i = 0; i < segments; i++)
+        // Fond hover
+        if (hovered)
+            draw_list->AddRectFilled(button_bb.Min, button_bb.Max, hover_col, rounding);
+
+        // Couleur avec bordure arrondie (1px de padding pour la bordure)
+        ImVec2 color_min = button_bb.Min + ImVec2(1, 1);
+        ImVec2 color_max = button_bb.Max - ImVec2(1, 1);
+
+        // Couleur
+        ImU32 color_u32 = ColorConvertFloat4ToU32(col_v4);
+        draw_list->AddRectFilled(color_min, color_max, color_u32, rounding - 0.5f);
+
+        // Bordure
+        draw_list->AddRect(button_bb.Min, button_bb.Max, border_col, rounding, 0, 1.0f);
+
+        if (pressed)
         {
-            float a_min = (i / (float)segments) * 2.0f * IM_PI;
-            float a_max = ((i + 1) / (float)segments) * 2.0f * IM_PI;
-
-            float hue = i / (float)segments;
-            float r, g, b;
-            ColorConvertHSVtoRGB(hue, 1.0f, 1.0f, r, g, b);
-            ImU32 col_hue = IM_COL32(r * 255, g * 255, b * 255, 255);
-
-            draw_list->PathArcTo(center, wheel_radius, a_min, a_max, 16);
-            draw_list->PathArcTo(center, wheel_radius - wheel_thickness, a_max, a_min, 16);
-            draw_list->PathFillConvex(col_hue);
-        }
-
-        // === CARRÉ SATURATION/VALEUR AU CENTRE ===
-        ImVec2 sv_min = ImVec2(center.x - sv_size, center.y - sv_size);
-        ImVec2 sv_max = ImVec2(center.x + sv_size, center.y + sv_size);
-
-        // Gradient de saturation (blanc -> couleur pure)
-        float hue_r, hue_g, hue_b;
-        ColorConvertHSVtoRGB(hsv.x, 1.0f, 1.0f, hue_r, hue_g, hue_b);
-        ImU32 col_hue = IM_COL32(hue_r * 255, hue_g * 255, hue_b * 255, 255);
-        draw_list->AddRectFilledMultiColor(sv_min, sv_max,
-            IM_COL32(255, 255, 255, 255), col_hue,
-            col_hue, IM_COL32(255, 255, 255, 255));
-
-        // Gradient de valeur (transparent -> noir)
-        draw_list->AddRectFilledMultiColor(sv_min, sv_max,
-            IM_COL32(0, 0, 0, 0), IM_COL32(0, 0, 0, 0),
-            IM_COL32(0, 0, 0, 255), IM_COL32(0, 0, 0, 255));
-
-        // === INTERACTIONS ===
-        InvisibleButton("##picker", ImVec2(picker_size, picker_size));
-        bool is_active = IsItemActive();
-
-        if (is_active)
-        {
-            ImVec2 mouse_pos = GetIO().MousePos;
-            float mx = mouse_pos.x - center.x;
-            float my = mouse_pos.y - center.y;
-            float dist = ImSqrt(mx * mx + my * my);
-
-            // Clic sur la roue (hue)
-            if (dist >= wheel_radius - wheel_thickness && dist <= wheel_radius)
+            if (!(flags & ImGuiColorEditFlags_NoPicker))
             {
-                float angle = ImAtan2(my, mx);
-                hsv.x = angle / (2.0f * IM_PI);
-                if (hsv.x < 0.0f) hsv.x += 1.0f;
-                value_changed = true;
-            }
-            // Clic sur le carré S/V
-            else if (ImAbs(mx) <= sv_size && ImAbs(my) <= sv_size)
-            {
-                hsv.y = ImClamp((mx + sv_size) / (sv_size * 2.0f), 0.0f, 1.0f);
-                hsv.z = ImClamp(1.0f - (my + sv_size) / (sv_size * 2.0f), 0.0f, 1.0f);
-                value_changed = true;
+                g.ColorPickerRef = col_v4;
+                OpenPopup("picker");
+                SetNextWindowPos(button_bb.GetBL() + ImVec2(0.0f, style.ItemSpacing.y));
             }
         }
+        if (!(flags & ImGuiColorEditFlags_NoOptions))
+            OpenPopupOnItemClick("context", ImGuiPopupFlags_MouseButtonRight);
 
-        // === CURSEURS ===
-        // Curseur sur la roue
-        float angle = hsv.x * 2.0f * IM_PI;
-        float cursor_dist = wheel_radius - wheel_thickness * 0.5f;
-        ImVec2 hue_cursor = ImVec2(
-            center.x + ImCos(angle) * cursor_dist,
-            center.y + ImSin(angle) * cursor_dist
-        );
-        draw_list->AddCircleFilled(hue_cursor, 5.0f, IM_COL32(255, 255, 255, 255));
-        draw_list->AddCircle(hue_cursor, 5.0f, IM_COL32(0, 0, 0, 200), 12, 2.0f);
+        PushStyleVar(ImGuiStyleVar_PopupRounding, 8.0f);
+        PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(8.0f, 8.0f));
 
-        // Curseur sur le carré S/V
-        ImVec2 sv_cursor = ImVec2(
-            sv_min.x + hsv.y * (sv_size * 2.0f),
-            sv_min.y + (1.0f - hsv.z) * (sv_size * 2.0f)
-        );
-        draw_list->AddCircleFilled(sv_cursor, 6.0f, IM_COL32(255, 255, 255, 255));
-        draw_list->AddCircle(sv_cursor, 6.0f, IM_COL32(0, 0, 0, 200), 12, 2.0f);
-
-        // === PREVIEW DE LA COULEUR FINALE ===
-        Dummy(ImVec2(picker_size, picker_size));
-        Spacing();
-
-        float preview_r, preview_g, preview_b;
-        ColorConvertHSVtoRGB(hsv.x, hsv.y, hsv.z, preview_r, preview_g, preview_b);
-        ImVec4 preview_col(preview_r, preview_g, preview_b, hsv.w);
-        ColorButton("##final_preview", preview_col, ImGuiColorEditFlags_NoPicker, ImVec2(picker_size, 30));
-
-        // Convertir HSV -> RGB si changement
-        if (value_changed)
+        if (BeginPopup("picker"))
         {
-            ColorConvertHSVtoRGB(hsv.x, hsv.y, hsv.z, col[0], col[1], col[2]);
-            col[3] = hsv.w;
-        }
+            if (g.CurrentWindow->BeginCount == 1)
+            {
+                picker_active_window = g.CurrentWindow;
 
-        EndPopup();
+                ImGuiWindow* popup_window = g.CurrentWindow;
+
+                ImDrawList* draw_list = popup_window->DrawList;
+                ImVec2 popup_min = popup_window->Pos;
+                ImVec2 popup_max = popup_window->Pos + popup_window->Size;
+                ImU32 bg_col = GetColorU32(ImVec4(245 / 255.0f, 240 / 255.0f, 255 / 255.0f, 1.0f));
+                const float popup_rounding = 8.0f;
+
+                draw_list->AddRectFilled(popup_min, popup_max, bg_col, popup_rounding);
+
+                ImU32 border_col = GetColorU32(ImVec4(50 / 255.0f, 50 / 255.0f, 55 / 255.0f, 1.0f));
+                draw_list->AddRect(popup_min, popup_max, border_col, popup_rounding, ImDrawFlags_RoundCornersAll, 1.0f);
+
+                if (label != label_display_end)
+                {
+                    TextEx(label, label_display_end);
+                    Spacing();
+                }
+
+                ImGuiColorEditFlags picker_flags_to_forward = ImGuiColorEditFlags_DataTypeMask_ | ImGuiColorEditFlags_PickerMask_ | ImGuiColorEditFlags_InputMask_ | ImGuiColorEditFlags_HDR | ImGuiColorEditFlags_NoAlpha | ImGuiColorEditFlags_AlphaBar;
+                ImGuiColorEditFlags picker_flags = (flags_untouched & picker_flags_to_forward) | ImGuiColorEditFlags_DisplayMask_ | ImGuiColorEditFlags_NoLabel | ImGuiColorEditFlags_NoSidePreview | ImGuiColorEditFlags_NoSmallPreview;
+
+                SetNextItemWidth(square_sz * 12.0f);
+                value_changed |= ColorPicker4("##picker", col, picker_flags, &g.ColorPickerRef.x);
+            }
+            EndPopup();
+        }
+        PopStyleVar(2);
     }
 
+
+    // Convert back
+    if (value_changed && picker_active_window == NULL)
+    {
+        if (!value_changed_as_float)
+            for (int n = 0; n < 4; n++)
+                f[n] = i[n] / 255.0f;
+        if ((flags & ImGuiColorEditFlags_DisplayHSV) && (flags & ImGuiColorEditFlags_InputRGB))
+        {
+            g.ColorEditSavedHue = f[0];
+            g.ColorEditSavedSat = f[1];
+            ColorConvertHSVtoRGB(f[0], f[1], f[2], f[0], f[1], f[2]);
+            g.ColorEditSavedID = g.ColorEditCurrentID;
+            g.ColorEditSavedColor = ColorConvertFloat4ToU32(ImVec4(f[0], f[1], f[2], 0));
+        }
+        if ((flags & ImGuiColorEditFlags_DisplayRGB) && (flags & ImGuiColorEditFlags_InputHSV))
+            ColorConvertRGBtoHSV(f[0], f[1], f[2], f[0], f[1], f[2]);
+
+        col[0] = f[0];
+        col[1] = f[1];
+        col[2] = f[2];
+        if (alpha)
+            col[3] = f[3];
+    }
+
+    if (set_current_color_edit_id)
+        g.ColorEditCurrentID = 0;
     PopID();
     EndGroup();
 
+    // Drag and Drop Target
+    if ((g.LastItemData.StatusFlags & ImGuiItemStatusFlags_HoveredRect) && !(g.LastItemData.ItemFlags & ImGuiItemFlags_ReadOnly) && !(flags & ImGuiColorEditFlags_NoDragDrop) && BeginDragDropTarget())
+    {
+        bool accepted_drag_drop = false;
+        if (const ImGuiPayload* payload = AcceptDragDropPayload(IMGUI_PAYLOAD_TYPE_COLOR_3F))
+        {
+            memcpy((float*)col, payload->Data, sizeof(float) * 3);
+            value_changed = accepted_drag_drop = true;
+        }
+        if (const ImGuiPayload* payload = AcceptDragDropPayload(IMGUI_PAYLOAD_TYPE_COLOR_4F))
+        {
+            memcpy((float*)col, payload->Data, sizeof(float) * components);
+            value_changed = accepted_drag_drop = true;
+        }
+
+        if (accepted_drag_drop && (flags & ImGuiColorEditFlags_InputHSV))
+            ColorConvertRGBtoHSV(col[0], col[1], col[2], col[0], col[1], col[2]);
+        EndDragDropTarget();
+    }
+
+    // When picker is being actively used, use its active id so IsItemActive() will function on ColorEdit4().
+    if (picker_active_window && g.ActiveId != 0 && g.ActiveIdWindow == picker_active_window)
+        g.LastItemData.ID = g.ActiveId;
+
+    if (value_changed && g.LastItemData.ID != 0)
+        MarkItemEdited(g.LastItemData.ID);
+    ImGui::PopItemWidth();
+
     return value_changed;
 }
+
 bool ImGui::ColorPicker3(const char* label, float col[3], ImGuiColorEditFlags flags)
 {
     float col4[4] = { col[0], col[1], col[2], 1.0f };

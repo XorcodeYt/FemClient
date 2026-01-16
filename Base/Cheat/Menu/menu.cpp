@@ -1,12 +1,5 @@
-﻿#include <vector>
-#include "menu.h"
-#include "../Features/CheatConfig.h"
-#include "../Features/Features.h"
-
-#include <iostream>
-
-#define LOG(x) std::cout << "[AirControl] " << x << std::endl
-
+﻿#include "menu.h"
+#include <vector>
 
 constexpr float TAB_WIDTH = 180.0f;
 constexpr float TAB_HEIGHT = 28.0f;
@@ -101,6 +94,7 @@ void DrawTabs() {
 void menu::InitMenu(LPDIRECT3DDEVICE9 g_pd3dDevice) {
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, WINDOW_ROUNDING);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, WINDOW_PADDING);
+    ImGui::PushStyleVar(ImGuiStyleVar_ChildBorderSize, 0.0F);
     ImGui::PushStyleColor(ImGuiCol_WindowBg, BACKGROUND_COLOR);
     ImGui::PushStyleColor(ImGuiCol_Text, TEXT_COLOR);
     ImGui::PushStyleColor(ImGuiCol_Header, HEADER_COLOR);
@@ -115,309 +109,44 @@ void menu::InitMenu(LPDIRECT3DDEVICE9 g_pd3dDevice) {
 }
 
 void RenderTabContent() {
+    static float exampleSliderValue = 50.0f;
+    static bool exampleCheckboxValue = false;
+    static ImVec4 exampleColorValue = ImVec4(1.0f, 0.0f, 0.0f, 1.0f);
 
     switch (menu::vars::selected_tab) {
+    case 0: 
+        ImGui::Columns(2, "TabColumns", false); 
+        ImGui::SetColumnWidth(0, 325.0f);
+        ImGui::BeginChild("LeftColumn", ImVec2(0, 0), false);
+        ImGui::SliderFloat("Example Slider", &exampleSliderValue, 0.0f, 100.0f);
+        ImGui::Checkbox("Example Checkbox", &exampleCheckboxValue);
+        ImGui::ColorEdit4("Example Color", (float*) &exampleColorValue);
+        ImGui::EndChild();
 
-    case 0:
-    {
-        static bool prevFOV = false;
+        ImGui::NextColumn();
+        ImGui::BeginChild("RightColumn", ImVec2(0, 0), false);
+        ImGui::SliderFloat("Example Slider", &exampleSliderValue, 0.0f, 100.0f);
+        ImGui::Checkbox("Example Checkbox", &exampleCheckboxValue);
+        ImGui::ColorEdit4("Example Color", (float*)&exampleColorValue);
+        ImGui::EndChild();
 
-        if (ImGui::Checkbox("Enable Custom Fov", &config::view::FOVEnabled))
-        {
-            if (config::view::FOVEnabled && !prevFOV)
-                FOV::fov->OnStart();
-            else if (!config::view::FOVEnabled && prevFOV)
-                FOV::fov->OnStop();
+        ImGui::Columns(1); 
 
-            prevFOV = config::view::FOVEnabled;
-        }
-
-        ImGui::BeginDisabled(!config::view::FOVEnabled);
-        ImGui::SliderFloat("FOV Value", &config::view::FOVValue, 90.0f, 180.0f);
-        ImGui::EndDisabled();
         break;
-    }
     case 1:
-    {
-        static bool prevPlayerEsp = false;
-
-        if (ImGui::Checkbox("Enable Player ESP", &config::Visuals::PlayerESP))
-        {
-            if (config::Visuals::PlayerESP && !prevPlayerEsp)
-                PlayerESP::playeresp->OnStart();
-            else if (!config::Visuals::PlayerESP && prevPlayerEsp)
-                PlayerESP::playeresp->OnStop();
-
-            prevPlayerEsp = config::Visuals::PlayerESP;
-        }
-        ImGui::BeginDisabled(!config::Visuals::PlayerESP);
-        ImGui::Checkbox("Enable 2D Box", &config::Visuals::Box);
-        ImGui::EndDisabled();
-
-        static bool prevShipEsp = false;
-
-       
-        if (ImGui::Checkbox("Enable Ship", &config::Visuals::ShipESP))
-        {
-            if (config::Visuals::ShipESP && !prevShipEsp)
-                ShipESP::shipesp->OnStart();
-            else if (!config::Visuals::ShipESP && prevShipEsp)
-                ShipESP::shipesp->OnStop(); 
-
-            prevShipEsp = config::Visuals::ShipESP;
-        }
-
-
-
-        static bool prevStormEsp = false;
-
-
-        if (ImGui::Checkbox("Enable Storm", &config::Visuals::StormESP))
-        {
-            if (config::Visuals::StormESP && !prevStormEsp)
-                StormESP::stormesp->OnStart();
-            else if (!config::Visuals::StormESP && prevStormEsp)
-                StormESP::stormesp->OnStop();
-
-            prevStormEsp = config::Visuals::StormESP;
-        }
-
-        static bool prevWorldEventEsp = false;
-
-
-        if (ImGui::Checkbox("Enable World Events", &config::Visuals::WorldEventESP))
-        {
-            if (config::Visuals::WorldEventESP && !prevWorldEventEsp)
-                WorldEventESP::worldeventesp->OnStart();
-            else if (!config::Visuals::WorldEventESP && prevWorldEventEsp)
-                WorldEventESP::worldeventesp->OnStop();
-
-            prevWorldEventEsp = config::Visuals::WorldEventESP;
-        }
-
-        static bool wireframemesh = false;
-
-        if (ImGui::Checkbox("Enable Wireframe Mesh", &wireframemesh))
-        {
-            if (wireframemesh)
-            {
-                WireframeMesh::wireframemesh->OnStart();
-            }
-            else
-            {
-                WireframeMesh::wireframemesh->OnStop();
-            }
-        }
-        ImGui::BeginDisabled(!wireframemesh);
-
-        ImGui::Checkbox("Enable FirstPerson Wireframe", &config::Visuals::HandWireframe);
-        ImGui::Checkbox("Enable ThirdPerson Wireframe", &config::Visuals::ThirdPersonWireframe);
-
-        ImGui::EndDisabled();
-
         break;
-    }
     case 2:
         break;
-
     case 3:
-    {
-        ImGui::Text("Warning tweaking these values could affect hit registration");
-
-        static bool prevWeaponMods = false;
-
-        if (ImGui::Checkbox("Enable Weapon Mods", &config::WeaponMods::Enabled))
-        {
-            if (config::WeaponMods::Enabled && !prevWeaponMods)
-                WeaponMods::weaponmods->OnStart();
-            else if (!config::WeaponMods::Enabled && prevWeaponMods)
-                WeaponMods::weaponmods->OnStop();
-
-            prevWeaponMods = config::WeaponMods::Enabled;
-        }
-
-        ImGui::BeginDisabled(!config::WeaponMods::Enabled);
-
-        ImGui::Checkbox("Enable Quick Swap", &config::WeaponMods::QuickSwap);
-        ImGui::Checkbox("Enable Fast Scope", &config::WeaponMods::FastScope);
-        ImGui::Checkbox("Enable Fast Shoot", &config::WeaponMods::FastShoot);
-        ImGui::Checkbox("Enable Fast Zoom", &config::WeaponMods::FastZoom);
-        ImGui::Checkbox("Enable Fast Reload", &config::WeaponMods::FastReload);
-        ImGui::Checkbox("Enable Custom Bullet Color", &config::WeaponMods::BulletColorEnabled);
-        ImGui::ColorEdit4("Color", (float*)&config::WeaponMods::BulletColor);
-        ImGui::Checkbox("Enable Bullet Tracer", &config::WeaponMods::BullerTracer);
-
-        ImGui::EndDisabled();
-        
-        static bool prevWPNAimbot = false;
-
-        if (ImGui::Checkbox("Enable Weapon Aimbot", &config::WeaponMods::Aimbot))
-        {
-            if (config::WeaponMods::Aimbot && !prevWPNAimbot)
-                WeaponAimbot::WPNAimbot->OnStart();
-            else if (!config::WeaponMods::Aimbot && prevWPNAimbot)
-                WeaponAimbot::WPNAimbot->OnStop();
-
-            prevWPNAimbot = config::WeaponMods::Aimbot;
-        }
-
-
-        static bool prevCANAimbot = false;
-
-        if (ImGui::Checkbox("Enable Cannon Aimbot", &config::WeaponMods::CannonAimbot))
-        {
-            if (config::WeaponMods::CannonAimbot && !prevCANAimbot)
-                CannonAimbot::CANAimbot->OnStart();
-            else if (!config::WeaponMods::CannonAimbot && prevCANAimbot)
-                CannonAimbot::CANAimbot->OnStop();
-
-            prevCANAimbot = config::WeaponMods::CannonAimbot;
-        }
-
         break;
-    }
-
     case 4:
-    {
-        static bool prevAirControl = false;
-
-        if (ImGui::Checkbox("Enable Air Control", &config::Exploit::AirControl))
-        {
-            if (config::Exploit::AirControl && !prevAirControl)
-            {
-                AirControl::aircontrol->OnStart();
-            }
-            else if (!config::Exploit::AirControl && prevAirControl)
-            {
-                AirControl::aircontrol->OnStop();
-            }
-
-            prevAirControl = config::Exploit::AirControl;
-        }
-
-        static bool prevAntiAFK = false;
-
-        if (ImGui::Checkbox("Enable Anti AFK Kick", &config::Exploit::AntiAFK))
-        {
-            if (config::Exploit::AntiAFK && !prevAntiAFK)
-            {
-                AntiAFK::antiafk->OnStart();
-            }
-            else if (!config::Exploit::AntiAFK && prevAntiAFK)
-            {
-                AntiAFK::antiafk->OnStop();
-            }
-
-            prevAntiAFK = config::Exploit::AntiAFK;
-        }
-
-        static bool WireframeSails = false;
-
-        if (ImGui::Checkbox("Enable Wireframe Sails (need to scuttle boat)", &config::Misc::WireframeSailsEnabled))
-        {
-            if (config::Misc::WireframeSailsEnabled && !WireframeSails)
-            {
-                WireframeSail::wireframeSail->OnStart();
-            }
-            else if (!config::Misc::WireframeSailsEnabled && WireframeSails)
-            {
-                WireframeSail::wireframeSail->OnStop();
-            }
-
-            WireframeSails = config::Misc::WireframeSailsEnabled;
-        }
-
-        static bool freecam = false;
-
-        if (ImGui::Checkbox("Enable Free Cam", &freecam))
-        {
-            if (freecam)
-            {
-                Freecam::freecam->OnStart();
-            }
-            else
-            {
-                Freecam::freecam->OnStop();
-            }
-        }
-
-        static bool thirdperson = false;
-
-        if (ImGui::Checkbox("Enable Thirdperson", &thirdperson))
-        {
-            if (thirdperson)
-            {
-                ThirdPerson::thirsprsn->OnStart();
-            }
-            else
-            {
-                ThirdPerson::thirsprsn->OnStop();
-            }
-        }
-
-        ImGui::BeginDisabled(!thirdperson);
-        ImGui::SliderFloat("Distance", &config::Exploit::thirdpersondist, 75.0f, 600.0f);
-        ImGui::EndDisabled();
-
-        static bool movements = false;
-
-        if (ImGui::Checkbox("Enable Movement Tweaks", &movements))
-        {
-            if (movements)
-            {
-                Movement::mouvement->OnStart();
-            }
-            else
-            {
-                Movement::mouvement->OnStop();
-            }
-        }
-        ImGui::BeginDisabled(!movements);
-        ImGui::Checkbox("Enable Ocean Glide [key : C (toggle)]", &config::Exploit::OceanGlide);
-        ImGui::Checkbox("Enable Underwater Walk [key : V]", &config::Exploit::UnderwaterWalk);
-        ImGui::EndDisabled();
-
         break;
-    }
-
     case 5:
-    {
-        static bool WorldEditor = false;
-
-        if (ImGui::Checkbox("Enable World Editor", &config::Misc::WorldSettingChanger))
-        {
-            if (config::Misc::WorldSettingChanger && !WorldEditor)
-            {
-                WorldEditor::worldeditor->OnStart();
-            }
-            else if (!config::Misc::WorldSettingChanger && WorldEditor)
-            {
-                WorldEditor::worldeditor->OnStop();
-            }
-
-            WorldEditor = config::Misc::WorldSettingChanger;
-        }
-
-
-        ImGui::Checkbox("Enable Time Changer", &config::Misc::TimeChanger);
-        ImGui::SliderFloat("Time Value", &config::Misc::timevalue, 0.f, 24.f);
-        ImGui::Checkbox("Enable No Fog", &config::Misc::RemoveFog);
-        ImGui::Checkbox("Enable No Sky", &config::Misc::RemoveSky);
-        ImGui::Checkbox("Enable No Clouds", &config::Misc::RemoveClouds);
-        ImGui::Checkbox("Enable No Underwater Fog", &config::Misc::RemoveUnderwaterFog);
-
-
-
         break;
-    }
     case 6:
-        ImGui::Text("If you are using a AZERTY keyboard check this");
-        ImGui::Checkbox("Enable Keyboard Mode", &config::Settings::KeyboardMode);
         break;
-
     case 7:
         break;
-
     default:
         break;
     }
@@ -486,7 +215,6 @@ void menu::RenderMenu()
         ImGuiWindowFlags_NoScrollWithMouse |
         ImGuiWindowFlags_NoTitleBar
     );
-
     if (menu::openAnim >= 1.0f)
     {
         menuPos = ImGui::GetWindowPos();

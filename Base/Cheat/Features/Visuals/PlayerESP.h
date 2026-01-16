@@ -18,6 +18,8 @@ namespace PlayerESP
         SDK::AAthenaPlayerCharacter* pawn;
         Vector2 screen;
         float distance;
+		bool tracer;
+		bool teammate;
         std::string name;
         std::string wieldeditemname;
         SDK::USceneComponent* root;
@@ -27,7 +29,6 @@ namespace PlayerESP
 		Vector3 Loc;
 		Vector3 Rot;
 		SDK::USkeletalMeshComponent* Mesh;
-
     };
 
 	class PlayerESP

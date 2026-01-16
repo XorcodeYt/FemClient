@@ -12,9 +12,13 @@
 #include "Exploits/Freecam.h"
 #include "Exploits/Thirdperson.h"
 #include "Exploits/Movement.h"
+#include "Exploits/Extendinterract.h"
 
+#include "Visuals/ItemSize.h"
+#include "Visuals/PlayerList.h"
 #include "Visuals/PlayerESP.h"
 #include "Visuals/ShipESP.h"
 #include "Visuals/StormESP.h"
 #include "Visuals/WorldEventsESP.h"
 #include "Visuals/WireframeMesh.h"
+#include "Visuals/ItemSize.h"

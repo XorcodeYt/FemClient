@@ -4,6 +4,7 @@ C:\Users\Xorcode\Documents\Sot\FemClient\Base\Cheat\Features\Aimbot\cannon.cpp;C
 C:\Users\Xorcode\Documents\Sot\FemClient\Base\Cheat\Features\Aimbot\weapon.cpp;C:\Users\Xorcode\Documents\Sot\FemClient\Base\x64\Release\weapon.obj
 C:\Users\Xorcode\Documents\Sot\FemClient\Base\Cheat\Features\Exploits\aircontrol.cpp;C:\Users\Xorcode\Documents\Sot\FemClient\Base\x64\Release\aircontrol.obj
 C:\Users\Xorcode\Documents\Sot\FemClient\Base\Cheat\Features\Exploits\AntiAFK.cpp;C:\Users\Xorcode\Documents\Sot\FemClient\Base\x64\Release\AntiAFK.obj
+C:\Users\Xorcode\Documents\Sot\FemClient\Base\Cheat\Features\Exploits\Extendinterract.cpp;C:\Users\Xorcode\Documents\Sot\FemClient\Base\x64\Release\Extendinterract.obj
 C:\Users\Xorcode\Documents\Sot\FemClient\Base\Cheat\Features\Exploits\FovChanger.cpp;C:\Users\Xorcode\Documents\Sot\FemClient\Base\x64\Release\FovChanger.obj
 C:\Users\Xorcode\Documents\Sot\FemClient\Base\Cheat\Features\Exploits\Freecam.cpp;C:\Users\Xorcode\Documents\Sot\FemClient\Base\x64\Release\Freecam.obj
 C:\Users\Xorcode\Documents\Sot\FemClient\Base\Cheat\Features\Exploits\Movement.cpp;C:\Users\Xorcode\Documents\Sot\FemClient\Base\x64\Release\Movement.obj
@@ -12,7 +13,9 @@ C:\Users\Xorcode\Documents\Sot\FemClient\Base\Cheat\Features\Helpers\render.cpp;
 C:\Users\Xorcode\Documents\Sot\FemClient\Base\Cheat\Features\Misc\WeaponMods.cpp;C:\Users\Xorcode\Documents\Sot\FemClient\Base\x64\Release\WeaponMods.obj
 C:\Users\Xorcode\Documents\Sot\FemClient\Base\Cheat\Features\Misc\WireframeSail.cpp;C:\Users\Xorcode\Documents\Sot\FemClient\Base\x64\Release\WireframeSail.obj
 C:\Users\Xorcode\Documents\Sot\FemClient\Base\Cheat\Features\Misc\WorldEditor.cpp;C:\Users\Xorcode\Documents\Sot\FemClient\Base\x64\Release\WorldEditor.obj
+C:\Users\Xorcode\Documents\Sot\FemClient\Base\Cheat\Features\Visuals\ItemSize.cpp;C:\Users\Xorcode\Documents\Sot\FemClient\Base\x64\Release\ItemSize.obj
 C:\Users\Xorcode\Documents\Sot\FemClient\Base\Cheat\Features\Visuals\PlayerESP.cpp;C:\Users\Xorcode\Documents\Sot\FemClient\Base\x64\Release\PlayerESP.obj
+C:\Users\Xorcode\Documents\Sot\FemClient\Base\Cheat\Features\Visuals\PlayerList.cpp;C:\Users\Xorcode\Documents\Sot\FemClient\Base\x64\Release\PlayerList.obj
 C:\Users\Xorcode\Documents\Sot\FemClient\Base\Cheat\Features\Visuals\ShipESP.cpp;C:\Users\Xorcode\Documents\Sot\FemClient\Base\x64\Release\ShipESP.obj
 C:\Users\Xorcode\Documents\Sot\FemClient\Base\Cheat\Features\Visuals\StormESP.cpp;C:\Users\Xorcode\Documents\Sot\FemClient\Base\x64\Release\StormESP.obj
 C:\Users\Xorcode\Documents\Sot\FemClient\Base\Cheat\Features\Visuals\WireframeMesh.cpp;C:\Users\Xorcode\Documents\Sot\FemClient\Base\x64\Release\WireframeMesh.obj

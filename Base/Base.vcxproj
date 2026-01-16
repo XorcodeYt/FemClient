@@ -140,6 +140,7 @@
     <ClCompile Include="Cheat\Features\Aimbot\weapon.cpp" />
     <ClCompile Include="Cheat\Features\Exploits\aircontrol.cpp" />
     <ClCompile Include="Cheat\Features\Exploits\AntiAFK.cpp" />
+    <ClCompile Include="Cheat\Features\Exploits\Extendinterract.cpp" />
     <ClCompile Include="Cheat\Features\Exploits\FovChanger.cpp" />
     <ClCompile Include="Cheat\Features\Exploits\Freecam.cpp" />
     <ClCompile Include="Cheat\Features\Exploits\Movement.cpp" />
@@ -148,7 +149,9 @@
     <ClCompile Include="Cheat\Features\Misc\WeaponMods.cpp" />
     <ClCompile Include="Cheat\Features\Misc\WireframeSail.cpp" />
     <ClCompile Include="Cheat\Features\Misc\WorldEditor.cpp" />
+    <ClCompile Include="Cheat\Features\Visuals\ItemSize.cpp" />
     <ClCompile Include="Cheat\Features\Visuals\PlayerESP.cpp" />
+    <ClCompile Include="Cheat\Features\Visuals\PlayerList.cpp" />
     <ClCompile Include="Cheat\Features\Visuals\ShipESP.cpp" />
     <ClCompile Include="Cheat\Features\Visuals\StormESP.cpp" />
     <ClCompile Include="Cheat\Features\Visuals\WireframeMesh.cpp" />
@@ -178,6 +181,7 @@
     <ClInclude Include="Cheat\Features\Config.h" />
     <ClInclude Include="Cheat\Features\Exploits\aircontrol.h" />
     <ClInclude Include="Cheat\Features\Exploits\AntiAFK.h" />
+    <ClInclude Include="Cheat\Features\Exploits\Extendinterract.h" />
     <ClInclude Include="Cheat\Features\Exploits\FovChanger.h" />
     <ClInclude Include="Cheat\Features\Exploits\Freecam.h" />
     <ClInclude Include="Cheat\Features\Exploits\Movement.h" />
@@ -187,7 +191,9 @@
     <ClInclude Include="Cheat\Features\Misc\WeaponMods.h" />
     <ClInclude Include="Cheat\Features\Misc\WireframeSail.h" />
     <ClInclude Include="Cheat\Features\Misc\WorldEditor.h" />
+    <ClInclude Include="Cheat\Features\Visuals\ItemSize.h" />
     <ClInclude Include="Cheat\Features\Visuals\PlayerESP.h" />
+    <ClInclude Include="Cheat\Features\Visuals\PlayerList.h" />
     <ClInclude Include="Cheat\Features\Visuals\ShipESP.h" />
     <ClInclude Include="Cheat\Features\Visuals\ships.h" />
     <ClInclude Include="Cheat\Features\Helpers\WorldToScreen.h" />

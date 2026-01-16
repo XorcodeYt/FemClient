@@ -38,55 +38,121 @@ void PlayerESP::PlayerESP::Tick()
 {
     std::vector<PlayerRenderData> temp;
     temp.reserve(32);
-
     while (running)
     {
         temp.clear();
-
         if (!this->CanExecute())
         {
             std::this_thread::sleep_for(std::chrono::milliseconds(5));
             continue;
         }
-
         const auto camCache = Cache::CameraCache;
         const auto camMgr = Cache::CameraManager;
-
         if (!camCache || !camMgr)
         {
             std::this_thread::sleep_for(std::chrono::milliseconds(5));
             continue;
         }
-
         const Vector3 camLoc = camCache->POV.Location;
         const Vector3 camRot = camCache->POV.Rotation;
         const float camFov = camMgr->GetDefaultFOV();
-        const auto localPawn = Cache::AcknoledgedPawn;
 
+        const auto localPawn = Cache::AcknoledgedPawn;
+        const auto playerState = Cache::PlayerState;
+        const int selfid = playerState->PlayerId();
+
+        std::vector<int> CrewIDS;
+
+        uintptr_t gs = reinterpret_cast<uintptr_t>(Cache::GameState);
+        uintptr_t crewService = read<uintptr_t>(gs + Offsets::AthenaGameState::CrewService);
+        if (!crewService) continue;
+
+        uintptr_t crews = read<uintptr_t>(crewService + Offsets::ACrewService::Crews);
+        if (!crews) continue;
+
+        int crewCount = read<int>(crewService + Offsets::ACrewService::Crews + 0x8);
+
+        for (int i = 0; i < crewCount; i++)
+        {
+            uintptr_t crew = crews + (i * 0xA0);
+            uintptr_t playersData = read<uintptr_t>(crew + Offsets::FCrews::Players);
+            int playersCount = read<int>(crew + Offsets::FCrews::Players + 0x8);
+
+            bool isMyCrew = false;
+            std::vector<int> tempCrewIDs;
+
+            for (int p = 0; p < playersCount; p++)
+            {
+                SDK::APlayerState* ps = read<SDK::APlayerState*>(playersData + (p * 0x8));
+                if (!ps) continue;
+
+                int playerID = ps->PlayerId();
+                tempCrewIDs.push_back(playerID);
+
+                if (playerID == selfid)
+                {
+                    isMyCrew = true;
+                }
+            }
+
+            if (isMyCrew)
+            {
+                CrewIDS = tempCrewIDs;
+            }
+        }
         if (!SDK::UClass->IsFloatValid(camFov))
         {
             std::this_thread::sleep_for(std::chrono::milliseconds(5));
             continue;
         }
 
+        auto& io = ImGui::GetIO();
+        float screenCenterX = io.DisplaySize.x * 0.5f;
+        float screenCenterY = io.DisplaySize.y * 0.5f;
+
+        SDK::AActor* closestActor = 0;
+        float bestDistance = FLT_MAX;
+
         for (const auto& p : Players)
         {
             if (p.actor == localPawn) continue;
-
             auto player = reinterpret_cast<SDK::AAthenaPlayerCharacter*>(p.actor);
             auto root = player->RootComponent();
             if (!root) continue;
 
+            Vector3 worldPos = root->WorldLocation();
+            Vector2 screen;
+
+            if (!WorldToScreen(worldPos, &screen, camLoc, camRot, camFov))
+                continue;
+
+            float dx = screen._x - screenCenterX;
+            float dy = screen._y - screenCenterY;
+            float distanceToCrosshair = sqrtf(dx * dx + dy * dy);
+
+            if (distanceToCrosshair < bestDistance)
+            {
+                bestDistance = distanceToCrosshair;
+                closestActor = p.actor;
+            }
+        }
+
+        for (const auto& p : Players)
+        {
+            if (p.actor == localPawn) continue;
+            auto player = reinterpret_cast<SDK::AAthenaPlayerCharacter*>(p.actor);
+            auto root = player->RootComponent();
+            if (!root) continue;
             auto mesh = player->Mesh();
             if (!mesh) continue;
-
             auto playerstate = player->PlayerState();
             if (!playerstate) continue;
-
             auto healthcomponent = player->HealthComponent();
             if (!healthcomponent) continue;
-
             auto wieldeditem = player->WieldedItemComponent();
+            int playerID = p.actor->PlayerState()->PlayerId();
+
+            
 
             PlayerRenderData data;
             data.Loc = camLoc;
@@ -98,6 +164,14 @@ void PlayerESP::PlayerESP::Tick()
             data.health = healthcomponent->CurrentHealthInfo().Health;
             data.maxHealth = healthcomponent->MaxHealth();
             data.name = playerstate->PlayerName().ToString();
+            data.tracer = (p.actor == closestActor);
+            data.teammate = false;
+
+            if (std::find(CrewIDS.begin(), CrewIDS.end(), playerID) != CrewIDS.end())
+            {
+                data.teammate = true;
+                std::cout << "mate\n";
+            }
 
             if (wieldeditem)
             {
@@ -109,7 +183,6 @@ void PlayerESP::PlayerESP::Tick()
                     data.wieldeditemname = SDK::UClass->ItemBlueprintToName(wieldedItemName);
                 }
             }
-
             temp.push_back(std::move(data));
         }
 
@@ -117,9 +190,6 @@ void PlayerESP::PlayerESP::Tick()
             std::lock_guard<std::mutex> lock(RenderMutex);
             RenderPlayers.swap(temp);
         }
-
-        std::cout << Players.size() << "\n";
-
         std::this_thread::sleep_for(std::chrono::milliseconds(5));
     }
 }
@@ -291,5 +361,31 @@ void PlayerESP::PlayerESP::Render()
             0,
             1.0f
         );
+
+        if (player.tracer) {
+            auto& io = ImGui::GetIO();
+            float startX = io.DisplaySize.x * 0.5f;
+            float startY = io.DisplaySize.y;
+
+            float targetX = minX + (w / 2.0f);
+            float targetY = minY + (h / 2.0f);
+
+            float pointRadius = std::clamp(150.f / distance, 3.f, 8.f);
+
+            ImU32 tracerColor = IM_COL32(255, 0, 0, 255);
+
+            draw->AddLine(
+                ImVec2(startX, startY),
+                ImVec2(targetX, targetY),
+                tracerColor,
+                thickness
+            );
+
+            draw->AddCircleFilled(
+                ImVec2(targetX, targetY),
+                pointRadius,
+                tracerColor
+            );
+        }
     }
 }

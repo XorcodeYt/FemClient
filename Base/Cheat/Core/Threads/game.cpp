@@ -181,11 +181,13 @@ void GameThreads::GameEngine::WorldLevel()
         std::vector<EntityStorm> tmpStorm;
         std::vector<gWorldEvents> tmpWorldEvents;
         std::vector<EntitySail> tmpSails;
-        std::vector<EntityLightingController> tmpLC;
+        std::vector<EntityLightingController> tmpLC; 
+        std::vector<EntityInteractable> tmpInteract;
+
 
         TArray<SDK::ULevel*> levels = Cache::GWorld->Levels();
 
-        for (int i = 0; i < levels.Length(); ++i)
+        for (int i = 0; i < 5; ++i)
         {
             SDK::ULevel* level = levels.GetById(i);
             if (!level) continue;
@@ -206,7 +208,7 @@ void GameThreads::GameEngine::WorldLevel()
                 // Players
                 if (name.find("BP_PlayerPirate_C") != std::string::npos)
                 {
-                    tmpPlayers.push_back({ actorPtr, name });
+                    tmpPlayers.push_back({ reinterpret_cast<SDK::AAthenaPlayerCharacter*>(actorPtr) , name });
                 }
                 // Ships
                 else if (
@@ -249,9 +251,9 @@ void GameThreads::GameEngine::WorldLevel()
                     tmpSails.push_back({ actorPtr, name });
                 }
 
-                else if (className.find("AthenaFFTWater") != std::string::npos)
+                else if (className.find("InteractableBase") != std::string::npos)
                 {
-                    //we have the water volume
+                    tmpInteract.push_back({ actorPtr, name });
                 }
             }
         }
@@ -266,6 +268,7 @@ void GameThreads::GameEngine::WorldLevel()
             WorldEvents.swap(tmpWorldEvents);
             Sails.swap(tmpSails);
             LightingController.swap(tmpLC);
+            Interactable.swap(tmpInteract);
         }
 
         std::this_thread::sleep_for(std::chrono::milliseconds(5));

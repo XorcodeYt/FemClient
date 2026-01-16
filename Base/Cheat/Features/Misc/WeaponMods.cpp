@@ -46,16 +46,16 @@ void WeaponMods::WeaponMods::Tick()
 		SDK::AActor* currentlyWieldedItem = wieldedItemComponent->CurrentlyWieldedItem();
 
 		int id = currentlyWieldedItem->Index();
-		Cache::GNames->GetNameByIndex(id);
 
-		SDK::AProjectileService* weapon =
-			reinterpret_cast<SDK::AProjectileService*>(currentlyWieldedItem);
+		SDK::AProjectileService* weapon = reinterpret_cast<SDK::AProjectileService*>(currentlyWieldedItem);
 
 		auto params = weapon->WeaponParameters();
 
 		uintptr_t weaponBase = reinterpret_cast<uintptr_t>(currentlyWieldedItem);
 
 		float reloadDuration = params.ReloadDuration;
+
+		float projectileDamage = params.ProjectileDamage;
 
 		uintptr_t ProjectileCooldownService = read<uintptr_t>(reinterpret_cast<uintptr_t>(Cache::GameState) + Offsets::AthenaGameState::ProjectileCooldownService);
 
@@ -133,7 +133,15 @@ void WeaponMods::WeaponMods::Tick()
 					write<INT32>(ammoParams + 0xD8, 0);
 				}
 			}
+
+			SDK::USkeletalMeshComponent* mesh1 = read<SDK::USkeletalMeshComponent*>(weaponBase + 0x408);
+			SDK::USkeletalMeshComponent* mesh3 = read<SDK::USkeletalMeshComponent*>(weaponBase + 0x410);
+
+			mesh1->Wireframe(config::WeaponMods::Wireframe);
+			mesh3->Wireframe(config::WeaponMods::Wireframe);
 		}	
+
+		Vector3 lastAppliedOffset = { 0,0,0 };
 
 		std::this_thread::sleep_for(std::chrono::milliseconds(1));
 	}
